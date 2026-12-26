@@ -1,0 +1,261 @@
+"""Exercise the real HTTP service on an ephemeral port and temporary database.
+
+Inference is isolated with a spy only in these deterministic authorization tests.
+The response-quality suite evaluates live inference separately.
+"""
+import base64
+import json
+import sys
+import tempfile
+import threading
+import unittest
+from contextlib import closing
+from http.client import HTTPConnection
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import server
+
+NOTES = ('I was raised on a farm in the western mountains. My job was to teach children to '
+         'grow apples, improve soil quality and raise chickens. Every autumn we walked through '
+         'the orchard, collecting our finest harvest in large baskets.')
+PROFILE = dict(name='farmer',display='Field Notes',style='Informal')
+SOURCE = dict(name='Farm notes',provenance='My own writing',permission=True,text=NOTES)
+PASSWORD = 'test-password'
+
+
+class Client:
+    def __init__(self, port, name):
+        self.port = port
+        self.cookie = ''
+        self.credentials = dict(email=name+'@example.org',password=PASSWORD)
+
+    def __call__(self, action, status=200, headers=None, **kwargs):
+        with closing(HTTPConnection('127.0.0.1',self.port,timeout=getattr(self,'timeout',30))) as conn:
+            conn.request('POST','/api/'+action,json.dumps(kwargs),
+                         {'Content-Type':'application/json','Cookie':self.cookie,**(headers or {})})
+            resp = conn.getresponse()
+            data = json.loads(resp.read())
+            assert resp.status==status, (action,resp.status,data)
+            if resp.getheader('Set-Cookie'):
+                self.cookie = resp.getheader('Set-Cookie').split(';')[0]
+            return data
+
+
+class HTTPTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.http = server.LocalServer(('127.0.0.1',0),server.Handler)
+        cls.port = cls.http.server_port
+        cls.http.next_cleanup = float('inf')
+        threading.Thread(target=cls.http.serve_forever,daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.http.shutdown()
+        cls.http.server_close()
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.enterContext(patch.multiple(server,DATA=Path(tmp.name),SAMPLES=Path(tmp.name)/'empty'))
+        self.spy = Mock()
+        self.spy.reply.return_value = dict(content='test marker',citations=['Farm notes'])
+        self.enterContext(patch.dict(sys.modules,engine=self.spy))
+        server.init()
+        self.a,self.b = Client(self.port,'author'),Client(self.port,'reader')
+        self.a('signup',**self.a.credentials)
+
+    def create(self, visibility='hidden'):
+        pid = self.a('save',**PROFILE,visibility=visibility)['profiles'][0]['id']
+        self.a('addSource',id=pid,**SOURCE)
+        return pid
+
+    def test_social_turn_does_not_load_material(self):
+        pid = self.create()
+        cid = self.a('newChat',id=pid)['chats'][0]['id']
+        self.spy.reply.return_value = dict(content='Hello!',mode='social',citations=[])
+        with patch.object(server,'sources',side_effect=AssertionError('Unnecessary source load')):
+            state = self.a('send',id=cid,content='Hi How are you?')
+        self.assertEqual(self.spy.reply.call_args.args[2],[])
+        self.assertEqual(state['chats'][0]['messages'][-1]['mode'],'social')
+        self.a('send',id=cid,content='Hello, where were you raised?')
+        self.assertEqual(self.spy.reply.call_args.args[2][0]['text'],NOTES)
+
+    def test_authentication(self):
+        self.b('save',401,**PROFILE)
+        self.a('signup',409,**self.a.credentials)
+        self.a('logout')
+        self.assertIsNone(self.a('state')['email'])
+        self.a('login',401,email='author@example.org',password='incorrect')
+        self.a('login',**self.a.credentials)
+        self.assertEqual(self.a('state',expectedEmail=None)['email'],'author@example.org')
+        self.a('deleteAccount',403,password='wrong-password')
+        self.a('save',401,expectedEmail=None,**PROFILE)
+        self.a('save',401,expectedEmail='reader@example.org',**PROFILE)
+        self.assertTrue(self.a('state')['email'])
+        with closing(server.connect()) as db:
+            self.assertNotIn(PASSWORD,db.execute('select digest from users').fetchone()[0])
+
+    def test_browser_security(self):
+        self.a('state',403,headers={'Origin':'http://unrelated.invalid'})
+        self.a('state',403,headers={'Host':'unrelated.invalid'})
+        self.a('state',415,headers={'Content-Type':'text/plain'})
+        with closing(HTTPConnection('127.0.0.1',self.port)) as conn:
+            conn.request('GET','/../server.py')
+            self.assertEqual(conn.getresponse().status,404)
+
+    def test_name_and_profile_ownership(self):
+        p = self.a('save',**PROFILE)['profiles'][0]
+        self.assertEqual(p['visibility'],'hidden')
+        self.assertFalse(self.a('available',name='FARMER')['available'])
+        self.b('signup',**self.b.credentials)
+        self.b('save',409,name='Farmer',display='Another farmer')
+        self.b('save',403,id=p['id'],**PROFILE)
+        self.b('deleteProfile',403,id=p['id'])
+        self.b('addSource',403,id=p['id'],**SOURCE)
+        self.b('request',403,id=p['id'])
+        self.assertEqual(self.b('state')['profiles'],[])
+
+    def test_ingestion_replace_and_remove(self):
+        pid = self.a('save',**PROFILE)['profiles'][0]['id']
+        self.a('newChat',id=pid,status=400)
+        self.a('addSource',400,id=pid,**dict(SOURCE,permission=False))
+        self.a('addSource',400,id=pid,**dict(SOURCE,text='',url='https://127.0.0.1/'))
+        data = 'data:text/plain;base64,'+base64.b64encode(NOTES.encode()).decode()
+        p = self.a('addSource',id=pid,**dict(SOURCE,text='',data=data,fileName='farm.txt'))['profiles'][0]
+        self.assertTrue(p['ready'])
+        sid = p['sources'][0]['id']
+        self.a('addSource',400,id=pid,replace=sid,**dict(SOURCE,text=''))
+        self.assertEqual(self.a('readSource',id=pid,source=sid)['text'],NOTES)
+        p = self.a('addSource',id=pid,replace=sid,**dict(SOURCE,text='Too little.'))['profiles'][0]
+        self.assertFalse(p['ready'])
+        self.a('readSource',404,id=pid,source=sid)
+        self.a('removeSource',id=pid,source=p['sources'][0]['id'])
+        self.assertEqual(self.a('state')['profiles'][0]['sources'],[])
+
+    def test_request_approve_revoke_and_restore(self):
+        pid = self.create('visible')
+        self.b('signup',**self.b.credentials)
+        self.b('newChat',403,id=pid)
+        self.assertTrue(self.b('request',id=pid)['profiles'][0]['pending'])
+        email = self.b.credentials['email']
+        self.assertEqual(self.a('state')['profiles'][0]['requests'],[email])
+        self.a('deny',id=pid,email=email)
+        self.a('save',id=pid,**PROFILE,visibility='hidden')
+        self.assertEqual(self.b('state')['profiles'],[])
+        self.a('grant',id=pid,email=email)
+        self.b('readSource',403,id=pid,source=1)
+        self.a('save',id=pid,**PROFILE,shareSources=True)
+        self.assertEqual(self.b('readSource',id=pid,source=1)['text'],NOTES)
+        cid = self.b('newChat',id=pid)['chats'][0]['id']
+        self.b('send',id=cid,content='Where were you raised?')
+        self.assertEqual(self.a('state')['chats'],[])
+        self.a('deny',id=pid,email=email)
+        self.b('send',403,id=cid,content='Continue')
+        self.b('readSource',403,id=pid,source=1)
+        self.assertEqual(len(self.b('state')['chats'][0]['messages']),2)
+        self.a('save',id=pid,**PROFILE,visibility='public')
+        self.b('send',id=cid,content='Continue')
+        self.a('save',id=pid,**PROFILE,visibility='hidden')
+        self.b('send',403,id=cid,content='Continue')
+        self.a('grant',id=pid,email=email)
+        self.a('deleteProfile',id=pid)
+        self.b('send',403,id=cid,content='Continue')
+        self.a('restore',id=pid)
+        self.b('send',id=cid,content='Continue')
+
+    def test_chat_isolation_and_persistence(self):
+        pid = self.create('public')
+        other = self.a('save',name='city',display='A different profile')['profiles'][-1]['id']
+        self.a('addSource',id=other,**dict(SOURCE,text=NOTES+' Secret.'))
+        self.b('signup',**self.b.credentials)
+        first = self.b('newChat',id=pid)['chats'][0]['id']
+        second = self.b('newChat',id=pid)['chats'][1]['id']
+        self.b('send',id=first,content='Where?')
+        self.a('send',403,id=first,content='Continue')
+        self.a('deleteChat',403,id=first)
+        self.b('logout')
+        server.init()
+        chats = self.b('login',**self.b.credentials)['chats']
+        self.assertEqual([len(c['messages']) for c in chats],[2,0])
+        self.spy.reply.side_effect = lambda *args: self.inspect_payload(*args)
+        self.b('send',id=second,content='What?')
+        self.assertEqual(len(self.b('deleteChat',id=first)['chats']),1)
+
+    def inspect_payload(self,display,style,sources,history,question):
+        self.assertEqual(history,[])
+        self.assertEqual([s['text'] for s in sources],[NOTES])
+        return dict(content='test marker')
+
+    def test_revoke_during_inference(self):
+        pid = self.create('public')
+        self.b('signup',**self.b.credentials)
+        cid = self.b('newChat',id=pid)['chats'][0]['id']
+        def revoke(*args):
+            self.a('save',id=pid,**PROFILE,visibility='hidden')
+            return dict(content='must be discarded')
+        self.spy.reply.side_effect = revoke
+        self.b('send',409,id=cid,content='Who are you?')
+        self.assertEqual(self.b('state')['chats'][0]['messages'],[])
+
+    def test_inference_failure_and_session_termination(self):
+        pid = self.create('public')
+        self.b('signup',**self.b.credentials)
+        cid = self.b('newChat',id=pid)['chats'][0]['id']
+        self.spy.reply.side_effect = RuntimeError('Local inference unavailable.')
+        self.b('send',503,id=cid,content='Where?')
+        self.assertEqual(self.b('state')['chats'][0]['messages'],[])
+        def sign_out(*args):
+            self.b('logout')
+            return dict(content='must be discarded')
+        self.spy.reply.side_effect = sign_out
+        self.b('send',401,id=cid,content='Where?')
+        self.assertEqual(self.b('login',**self.b.credentials)['chats'][0]['messages'],[])
+
+    def test_read_only_samples(self):
+        with patch.object(server,'SAMPLES',server.ROOT/'samples'):
+            server.init()
+            server.init()
+        profiles = self.a('state')['profiles']
+        self.assertEqual(len(profiles),3)
+        for p in profiles:
+            self.assertTrue(p['ready'] and p['sources'] and p['access'])
+            self.assertFalse(p['owner'])
+            self.a('save',403,id=p['id'],**PROFILE)
+            self.a('deleteProfile',403,id=p['id'])
+
+    def test_account_recovery_and_invalidation(self):
+        pid = self.create()
+        self.a('deleteAccount',400,password=PASSWORD)
+        self.b('login',**self.a.credentials)
+        self.a('deleteProfile',id=pid)
+        self.a('deleteAccount',password=PASSWORD)
+        self.assertIsNone(self.b('state')['email'])
+        self.assertTrue(self.a('login',403,**self.a.credentials)['deleted'])
+        state = self.a('recover',**self.a.credentials)
+        self.assertTrue(state['profiles'][0]['deleted'])
+        self.a('restore',id=pid)
+
+    def test_permanent_expiry_and_history(self):
+        pid = self.create('public')
+        self.b('signup',**self.b.credentials)
+        cid = self.b('newChat',id=pid)['chats'][0]['id']
+        self.b('send',id=cid,content='Where?')
+        self.a('deleteProfile',id=pid)
+        self.a('deleteAccount',password=PASSWORD)
+        with patch.object(server,'now',return_value=server.now()+server.MONTH+1):
+            server.init()
+            self.a('recover',401,**self.a.credentials)
+            state = self.b('login',**self.b.credentials)
+            self.assertIsNone(state['chats'][0]['profile'])
+            self.assertEqual(len(state['chats'][0]['messages']),2)
+            with closing(server.connect()) as db:
+                for table in ('profiles','sources','permissions'):
+                    self.assertEqual(db.execute('select count(*) from '+table).fetchone()[0],0)
+                self.assertEqual(db.execute('select count(*) from users').fetchone()[0],1)
+
+
+if __name__=='__main__':
+    unittest.main()
+

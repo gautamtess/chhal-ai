@@ -1,0 +1,52 @@
+# Chhal AI (छल) · V1.0 · Internal Windows release
+
+> The personality determines how the chatbot responds. The knowledge base determines what it knows. Neither should compromise the integrity of the other.
+
+## Kickoff · December 26, 2026
+
+- Done · Inspected empty workspace. Confirmed Node 26, Python 3.15, 8 GB RAM and Intel i3-8130U. Downloaded Qwen2.5 0.5B Instruct Q4_K_M. SHA-256 matches publisher metadata.
+- In progress · SQLite and authorization (API), discovery and chat (UI), ingestion and sample licensing (knowledge), local inference and evaluation (engineering lead).
+- Next · Integrate, run isolated automated tests, review real model transcripts and verify local browser journeys. Document known gaps before review.
+- Risks · Limited CPU and RAM, small model instruction fidelity, short timeline. No release quality claim until measured. No external AI fallback.
+- Gate · Collect feedback and revise prototype. Production work requires explicit approval. Target December 31 completion, January 1 2027 internal release. Schedule depends on review and measured quality.
+
+## Controlling requirements
+
+Zero budget. Portable local web application. English only. Local registration, hashed passwords, sessions and one owner per profile. Unique handles distinct from display names. Private by default. Public, discoverable restricted and hidden restricted profiles. Request, grant, deny, revoke. Recheck permissions for every operation. No owner access to other users’ chat histories.
+
+Maintain separate persistent threads. Conversation facts live only inside their thread. Explain new user-supplied concepts through documented principles. Clearly distinguish hypothetical reasoning from documented facts. Explain conflicting viewpoints chronologically where evidence allows. AI suggests style, owner can edit. Permit characterful refusals and temperament within safety boundaries. No invented experience or quotations. Display simulation label. Cite evidence, restrict source viewing independently. Preserve previous messages after loss of access or removal of evidence. Old messages cannot substitute for removed sources.
+
+Support continuing ingestion, replacement and removal of text, Markdown, PDF, DOCX and public URLs. Track permission, provenance, usable coverage and readiness. Three legally usable historical fixtures. Treat inputs as untrusted. No private data in Git. Thirty-day restoration for profiles and accounts. Delete active profiles first. Restoring accounts does not automatically restore profiles.
+
+## After review
+
+Production benchmark requires at least 50 cases per personality (10 facts and 5 each for beliefs, style, hypotheticals, unsupported, misleading, multi-turn, hallucination, isolation/updates). Keep source, expected and prohibited claims, rubric, actual answer and outcome per case. Target >=95% factual accuracy, grounding and unsupported handling, >=90% style and continuity, 100% isolation, zero fabricated quotes or unauthorized disclosures. Repeat after material changes, include human review, report failures and regression history.
+
+Backlog · Official verification and categories, multimedia ingestion, voice, mobile, group chats, billing, cloud scale, publishing and fine-tuning are outside this prototype.
+
+## Integration checkpoint
+
+- Completed · Python and SQLite service, browser UI, ownership and retention, local text extraction, ranked retrieval, sample seed data, worker bridge and first output guards. Confirmed local browser registration and discovery.
+- Tests · 11 HTTP workflow tests, 6 ingestion/retrieval tests, 5 guard tests and 5 browser helper tests passed. The 9 sample prompts retrieved expected sources. Live generation is reported independently.
+- Decision · Keep Qwen on CPU. In early timing runs SmolLM2 135M yielded only source excerpts for two discovery questions. Qwen produced grounded generated answers. Reducing prompt length yielded about one minute per Curie message on this host. Requests queue locally.
+- In progress · Live review evaluation, launch checks, quality report. Risks remain from latency, lexical false matches and a limited generation model. No paid infrastructure needed.
+
+## Review candidate
+
+- Done · 27 automated checks passed (22 Python and 5 Node) plus one live generation HTTP test with private notes, login and persistence. Browser signup, session refresh, discovery, profile and composer verified. Native CPU binding installed from the lockfile in a clean dependency folder. Vendor and server startup tested locally. No test on a second Windows installation yet.
+- First quick evaluation · 19/20 including one false refusal. See docs/Evaluation.md for the breakdown by generation, evidence guards and scope. Model-only counts are much smaller than 20. Added a constrained restatement retry when a well-matched factual question produces UNKNOWN.
+- Risks · Latency remains high. A second pass may double generation time. Confidence checks are approximations, the inline document parsers and plaintext local store require trusted users. npm reported deprecated transitive tooling, including tar 6.2.1. No third-party model archive extraction is used. Revisit the binding version and dependency audit before release.
+- Decision · Use this Windows-only prototype for internal feedback. No unapproved hosted deployment, telemetry, voice features or production work. Budget spent ₹0.
+- Next · Obtain owner feedback, incorporate changes, then seek explicit approval for production. After approval prioritize inference latency and quality, benchmark expansion, privacy hardening and packaging. December 31 remains a target, not a guarantee.
+
+## Waiting for prototype feedback
+
+Verified the live browser answer and expanded source citation. Twain’s focused retry passed in 186.6 s under concurrent load. Full suite has not been repeated after the retry change. No outstanding launch blocker. The current background server runs on 127.0.0.1 port 8765. A new session should verify availability before launching another instance. Review state is in the local database. Do not start production without approval.
+
+## Prototype feedback · Casual conversation
+
+- Implemented four intent routes. The rules examine the whole English message before retrieval. Pure social turns use the local language model with selected tone cues and no knowledge files or citations. Questions with greetings still go through evidence checks. Application of documented principles remains in the reasoning path. Unsupported questions follow character-specific refusal policy.
+- Added chat labels, protected prior substantive topics from intervening small talk and restarted the local service. Existing SQLite state retained. Files changed include intents.py, engine.py, server.py and public/app.js.
+- Decision · Retain Qwen for this change. Switching providers cannot fix a request that never reaches inference. No Groq credentials, cloud requests or new dependencies. Review model speed after stabilizing workflows.
+- Verification · 28 Python and 5 JavaScript checks passed. First live run correctly routed 9/9, but Curie and Lincoln repeated their greetings in response to thanks. Adjusted prompts and repeat detection. Focused rerun in progress.
+- Gate · Prototype iteration only. Production remains paused pending feedback and explicit approval.

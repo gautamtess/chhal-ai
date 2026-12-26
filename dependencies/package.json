@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@node-llama-cpp/win-x64": "^3.14.4",
+    "node-llama-cpp": "^3.14.4"
+  }
+}

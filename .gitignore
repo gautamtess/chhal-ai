@@ -1,0 +1,9 @@
+data/
+runtime/
+vendor/
+node_modules/
+__pycache__/
+*.sqlite*
+*.log
+*.gguf
+.env

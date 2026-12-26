@@ -1,0 +1,448 @@
+import {esc as h, icon, attr, btn, tool, labels, portrait, filterProfiles, canSend, chatTitle, expiry} from './view.js'
+
+const $=s=>document.querySelector(s)
+const root=$('#app'), modal=$('#modal'), toast=$('#toast')
+const brand='<div class="brand"><img src="/mark.svg" width="39" height="39" alt="">Chhal AI</div>'
+const pages={discover:'Discover',profiles:'My profiles',chats:'Chats',requests:'Access requests'}
+const busy={send:'Consulting the profile…',suggest:'Analyzing the sources…',addSource:'Extracting and indexing…',newChat:'Starting chat…',save:'Saving…'}
+let state={email:null}, page='discover', id=0, auth='login', working=false, noticeTimer, nameTimer
+const profile=i=>state.profiles.find(p=>p.id===i)
+const chat=i=>state.chats.find(c=>c.id===i)
+const chats=()=>state.chats.slice().reverse()
+const owned=()=>state.profiles.filter(p=>p.owner&&!p.deleted)
+const pending=()=>owned().reduce((n,p)=>n+p.requests.length,0)
+function notify(message,error=false){
+ clearTimeout(noticeTimer)
+ toast.className=error?'error':''
+ toast.textContent=message
+ noticeTimer=setTimeout(()=>toast.textContent='',error?8200:4200)
+}
+async function api(action,body={}){
+ let res
+ try {
+   res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,expectedEmail:action==='state'&&!state.email?undefined:state.email})})
+ } catch { throw Error('Cannot reach Chhal AI. Check that the local server is running.') }
+ const data=await res.json().catch(()=>({error:'Unexpected server response. Try again.'}))
+ if(!res.ok || data.error){
+   if(res.status===401 && state.email) signedOut()
+   if(data.deleted){auth='recover'; render()}
+   throw Error(data.error || 'Could not complete this action.')
+ }
+ return data
+}
+function signedOut(){
+ state={email:null}; auth='login'; go('discover',0,true)
+}
+function go(next,i=0,replace=false){
+ modal.close(); page=next; id=i
+ history[replace?'replaceState':'pushState']({page,id},'',location.pathname)
+ render(); window.scrollTo(0,0)
+}
+window.onpopstate=ev=>{
+ if (working) return
+ const prev=ev.state||{}
+ go(prev.page||'discover',prev.id||0,true)
+}
+const submit=(label,glyph='')=>'<button class="primary" type="submit">'+icon(glyph)+h(label)+'</button>'
+const empty=(text,extra='')=>'<div class="empty">'+h(text)+extra+'</div>'
+const heading=(title,buttons='')=>'<div class="line spread heading"><h1>'+h(title)+'</h1>'+buttons+'</div>'
+const back=(title,next,i)=>btn(title,'nav',i,'back','link',next)
+const at=p=>'<span class="muted">@'+h(p.name)+'</span>'
+const date=s=>new Date(s*1000).toLocaleDateString('en',{dateStyle:'medium'})
+
+function signIn(){
+ const title={login:'Welcome back',signup:'Create account',recover:'Restore account'}[auth]
+ const note={login:'Sign in to continue your conversations.',signup:'Create a local account to explore personalities and build your own.',recover:'Sign in within 30 days of deletion. You can then restore eligible profiles separately.'}[auth]
+ document.title=title+' · Chhal AI'
+ root.innerHTML=`<main class="auth">
+  <section class="signin">${brand}
+   <div class="auth-body stack">
+    <div><h1>${title}</h1><p>${note}</p></div>
+    <form data-form="${auth}" class="stack">
+     <label>Email address<input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label>
+     <label>Password<span class="field"><input type="password" name="password" autocomplete="${auth==='signup'?'new':'current'}-password" required minlength="8" maxlength="256" placeholder="${auth==='signup'?'At least 8 characters':'Enter your password'}">${tool('Show password','password',0,'eye')}</span></label>
+     <button type="submit" class="primary">${auth==='login'?'Sign in':title}${icon('arrow')}</button>
+    </form>
+    ${auth==='login'?`<div class="center">New to Chhal AI? ${btn('Create account','auth',0,'','link','signup')}</div>${btn('Restore deleted account','auth',0,'','quiet','recover')}`:btn('Back to sign in','auth',0,'back','link center','login')}
+   </div>
+   <small class="line">${icon('lock')} Your account and chats stay on this device.</small>
+  </section>
+  <section class="story"><div class="orbit" aria-hidden="true">
+   <img src="/portraits/lincoln.jpg" alt=""><img src="/portraits/curie.jpg" alt=""><img src="/portraits/twain.jpg" alt="">
+   <span>✦</span><span>✦</span></div>
+   <div><h2>A conversation<br><i>across time.</i></h2>
+   <p>Explore AI simulations shaped by the letters, discoveries and stories people left behind.</p></div>
+  </section>
+ </main>`
+}
+function chatLink(c){
+ return `<button class="recent ${page==='chat'&&c.id===id?'selected':''}" ${attr('nav',c.id,'chat')}>${portrait(profile(c.profile)||c)}<span class="clip">${h(c.name)}<small class="clip">${h(chatTitle(c))}</small></span></button>`
+}
+function shell(){
+ const count=pending()
+ root.innerHTML=`<header>${tool('Open menu','menu',0,'menu')}${brand}</header>
+ <button id="shade" aria-label="Close menu" ${attr('closeMenu')}></button>
+ <aside><div class="line spread">${brand}${tool('Close menu','closeMenu',0,'close')}</div>
+ ${btn('Create profile','nav',0,'plus','primary','edit')}
+ <nav>${Object.entries(pages).map(([key,text])=>`<button ${attr('nav',0,key)} ${page===key?'aria-current="page"':''}>${icon(key)}${text}${key==='requests'&&count?`<span class="count">${count}</span>`:''}</button>`).join('')}</nav>
+ <div class="recents"><div class="overline">Recent chats</div>
+ ${chats().slice(0,8).map(chatLink).join('')||'<small>No conversations yet.</small>'}</div>
+ <button class="account" ${attr('nav',0,'account')}>${portrait({name:state.email})}<span class="clip">${h(state.email)}<small>Account settings</small></span>${icon('settings')}</button>
+ </aside>
+ <main><div id="content"></div></main>`
+}
+function render(){
+ document.body.classList.remove('open')
+ if(!state.email) return signIn()
+ shell()
+ const p=profile(id)
+ const views={
+   discover:discover,profiles:myProfiles,requests:accessRequests,
+   chats:()=>heading('Chats')+chatList(chats()),account:accountSettings,deleted:deletedProfiles,
+   edit:()=>!id||p?.owner&&!p.deleted?editProfile(p):null,
+   profile:()=>p&&!p.deleted?profilePage(p):null,
+   knowledge:()=>p&&p.access&&!p.deleted&&(p.owner||p.shareSources)?knowledge(p):null,
+   chat:()=>chat(id)?conversation(chat(id)):null
+ }
+ const body=views[page]?.()
+ if(!body) return go('discover',0,true)
+ $('#content').innerHTML=body
+ document.title=($('#content h1')?.textContent||'Chhal AI')+' · Chhal AI'
+ if(page==='chat'){
+   const log=$('#log'); log.scrollTop=log.scrollHeight
+   $('#message')?.focus({preventScroll:true})
+ }
+}
+function cards(profiles){
+ return profiles.map(p=>`<button class="card" ${attr('nav',p.id,'profile')}>
+   <span class="photo">${portrait(p,'cover')}${p.visibility==='public'?'':'<span class="badge">'+icon('lock')+labels[p.visibility]+'</span>'}</span>
+   <span class="card-text"><span class="name">${h(p.display)}</span><span class="summary">${h(p.description||'@'+p.name)}</span>
+   <span class="line spread link">${!p.access?p.pending?'Access requested':'Private profile':!p.ready?'Needs knowledge':'View profile'}${icon('arrow')}</span></span></button>`).join('')
+}
+function discover(){
+ const profiles=filterProfiles(state.profiles,'')
+ return heading('Discover')+`<p>Explore AI simulations grounded in source material.</p>
+  <label class="search">${icon('search')}<input id="search" type="search" aria-label="Search profiles" placeholder="Search by name, handle or topic"></label>
+  <div class="line spread section-title"><h2 id="results">All profiles</h2><span id="count" class="muted">${profiles.length} profiles</span></div>
+  <div id="profiles" class="grid">${cards(profiles)||empty('No profiles available yet.')}</div>`
+}
+function myProfiles(){
+ return heading('My profiles',btn('Deleted profiles','nav',0,'deleted','','deleted'))+
+   (owned().length?'<div class="grid space">'+cards(owned())+'</div>':empty('Build your first personality from your own source material.',btn('Create profile','nav',0,'plus','primary','edit')))
+}
+function deletedProfiles(){
+ return back('My profiles','profiles')+heading('Deleted profiles')+
+   (state.profiles.filter(p=>p.owner&&p.deleted).map(p=>`<div class="row">${portrait(p)}<div class="fill">${h(p.display)}<small>Restore by ${expiry(p.deleted)}</small></div>${btn('Restore','restore',p.id,'restore')}</div>`).join('')||empty('No profiles in the 30-day recovery window.'))
+}
+function chatList(list){
+ return list.map(c=>`<div class="row">${chatLink(c)}${tool('Delete chat','deleteChat',c.id,'deleted')}</div>`).join('')||empty('No conversations yet.')
+}
+function accessBlock(p){
+ const list=(emails,request)=>emails.map(email=>`<div class="row wrap"><span class="fill">${h(email)}</span>
+ ${request?btn('Approve','grant',p.id,'check','',email):''}
+ ${btn(request?'Deny':'Revoke','deny',p.id,'','danger',email)}</div>`).join('')
+ return `<section class="box"><h2>Manage access</h2>
+ ${p.requests.length?'<h3>Pending requests</h3>'+list(p.requests,true):''}
+ <h3>Approved users</h3>${list(p.grants,false)||'<p>No individual approvals.</p>'}
+ ${p.visibility==='public'?'<p>Everyone can chat with this public profile. Individual approvals take effect when it becomes private.</p>':
+ `<form class="line wrap space" data-form="grant" data-id="${p.id}"><input type="email" name="email" class="fill" required placeholder="Account email" aria-label="Account email">${submit('Grant access')}</form>`}</section>`
+}
+function accessRequests(){
+ return heading('Access requests')+(owned().filter(p=>p.requests.length).map(p=>`<h2 class="space">${h(p.display)}</h2>${accessBlock(p)}`).join('')||empty('No pending requests. Manage approved users on each profile.'))
+}
+function profilePage(p){
+ const action=!p.access?p.pending?'Access requested':btn('Request access','request',id,'lock','primary'):p.ready?btn('New chat','newChat',id,'plus','primary'):''
+ return back(p.owner?'My profiles':'Discover',p.owner?'profiles':'discover')+`
+  <div class="profile">${portrait(p,'portrait')}<div class="fill">
+   <div class="overline">${labels[p.visibility]} · AI simulation</div>
+   <h1>${h(p.display)}</h1>${at(p)}
+   <p class="pre">${h(p.description)}</p>
+   <div class="line wrap">${action}
+   ${p.owner?btn('Edit profile','nav',id,'edit','','edit'):''}
+   ${p.access&&(p.owner||p.shareSources)?btn('Knowledge','nav',id,'knowledge','','knowledge'):''}</div>
+   ${p.owner?'<small class="space">Created '+date(p.created)+' · Updated '+date(p.updated)+'</small>':''}
+  </div></div>
+  ${p.access&&!p.ready?'<p class="notice">This profile has insufficient context to simulate the personality reliably. '+(p.owner?'Add more relevant knowledge to enable chat.':'The owner needs to add more relevant knowledge.')+'</p>':''}
+  <h2 class="space">Chats with ${h(p.display)}</h2>${chatList(chats().filter(c=>c.profile===id))}
+  ${p.owner?accessBlock(p)+btn('Delete profile','deleteProfile',p.id,'deleted','danger space'):''}`
+}
+function accountSettings(){
+ return heading('Account settings')+`<section class="box stack"><h2>${h(state.email)}</h2><p>This account is local to this device. Email verification is unavailable in this prototype.</p>
+ <div>${btn('Sign out','logout',0,'logout')}</div></section>
+ <section class="box stack"><h2>Delete account</h2>
+ <p>Deletion signs you out immediately. You can restore this account with your password for 30 days. Profiles keep their own restoration deadlines.</p>
+ <div>${owned().length?'Delete your active profiles first. '+btn('My profiles','nav',0,'profiles','link','profiles'):btn('Delete account','deleteAccount',0,'deleted','danger')}</div></section>`
+}
+function editProfile(p){
+ return back(p?p.display:'My profiles',p?'profile':'profiles',id)+heading(p?'Edit profile':'Create profile')+`
+ <form class="stack box" data-form="save">
+ <div class="line">${portrait(p||{display:'?'},'avatar preview')}
+ <label class="fill">Profile picture<input name="picture" type="file" accept="image/png,image/jpeg,image/webp"><small>Optional · PNG, JPEG or WebP up to 2 MB</small></label>
+ ${p?.picture?btn('Remove','noPic',0,'','quiet'):''}</div>
+ <div class="pair"><label>Display name<input name="display" value="${h(p?.display)}" required maxlength="80" placeholder="e.g. Ananya Rao"></label>
+ <label>Unique profile name<input name="name" value="${h(p?.name)}" required pattern="[a-zA-Z0-9_.\\-]{3,40}" minlength="3" maxlength="40" placeholder="e.g. ananya.rao"><small id="availability" role="status">3–40 letters, numbers, periods, hyphens or underscores.</small></label></div>
+ <label>Description<textarea name="description" maxlength="2000" placeholder="Who does this profile represent?">${h(p?.description)}</textarea></label>
+ <label>Personality and style<textarea name="style" maxlength="2000" rows="4" placeholder="Describe tone, vocabulary, humor and temperament.">${h(p?.style)}</textarea>
+ <small>Style shapes how replies sound. Add factual material in Knowledge after saving.</small></label>
+ ${p?.ready?btn('Suggest style from knowledge','suggest',id,'spark','link'):''}
+ <label>Visibility<select name="visibility">${Object.entries(labels).map(([k,v])=>`<option value="${k}" ${(p?.visibility||'hidden')===k?'selected':''}>${v}</option>`).join('')}</select></label>
+ <small id="visibility">${visibilityHint(p?.visibility||'hidden')}</small>
+ <label class="check"><input type="checkbox" name="shareSources" ${p?.shareSources?'checked':''}>Let people with chat access read the full extracted source text</label>
+ <small>Chat replies can reveal information from all sources, even with full text sharing off.</small>
+ <div class="line">${submit(p?'Save changes':'Create and add knowledge')}${btn('Cancel','nav',id,'','quiet',p?'profile':'profiles')}</div>
+ </form>`
+}
+function visibilityHint(k){
+ return {public:'Everyone can find and chat with this profile.',visible:'Everyone can find this profile and request permission to chat.',hidden:'Only you and people you approve can find or chat with this profile.'}[k]
+}
+function knowledge(p){
+ return back(p.display,'profile',id)+heading('Knowledge',p.owner?btn('Add source','addSource',0,'plus','primary'):'')+`
+ <p>${h(p.display)} · ${p.ready?'Ready to chat':'Needs more knowledge'}</p>
+ ${p.owner?'<p class="notice">Start with at least 30 usable words including 12 distinct content words. Include examples of how this person speaks. Review and customize the suggested style in Edit profile.</p><div class="line wrap">'+btn('Edit profile','nav',id,'edit','','edit')+(p.ready?btn('New chat','newChat',id,'plus','primary'):'')+'</div>':''}
+ <h2 class="space">Sources</h2>
+ ${p.sources.map(s=>`<div class="row wrap">${icon('file')}<div class="fill">${h(s.name)}<small>${h(s.provenance)}</small><small class="green">Indexed</small></div>
+ <div class="line wrap">${btn('Read','readSource',s.id)}${p.owner?btn('Replace','addSource',s.id)+tool('Remove source','removeSource',s.id,'deleted'):''}</div></div>`).join('')||empty('No sources yet.')}`
+}
+function addSource(source){
+ show(source?'Replace source':'Add source',`<form class="stack" data-form="addSource" data-id="${source}">
+ <label>Format<select name="format"><option value="file">Upload document</option><option value="text">Paste text</option><option value="url">Public web page</option></select></label>
+ <div id="source-input">${sourceInput('file')}</div>
+ <label>Source name<input name="name" required maxlength="255" placeholder="Short label for citations"></label>
+ <label>Provenance<input name="provenance" required maxlength="2048" placeholder="Author, origin and permission or license"></label>
+ <label class="check"><input type="checkbox" name="permission" required>I have permission to use this material for this profile.</label>
+ ${source?'<small>Replacing this source leaves previous messages unchanged.</small>':''}
+ ${submit(source?'Replace and index':'Add and index')}</form>`)
+}
+function sourceInput(t){
+ return {file:'<label>Document<input type="file" name="file" accept=".txt,.md,.pdf,.docx" required><small>TXT, Markdown, text-based PDF or DOCX · Up to 10 MB</small></label>',
+ text:'<label>Knowledge text<textarea name="text" required rows="6" maxlength="1000000"></textarea></label>',
+ url:'<label>Public URL<input name="url" type="url" required maxlength="2048" placeholder="https://…"><small>HTTPS only · HTML pages and plain text</small></label>'}[t]
+}
+function message(m,p){
+ if(m.role==='user') return '<div class="question pre">'+h(m.content)+'</div>'
+ const mode={social:'Casual conversation',grounded:'Source-based',interpretation:'Interpretation',unknown:'Limited evidence',excerpt:'Source excerpt'}[m.mode]||'AI simulation'
+ return `<div class="answer">${portrait(p)}<div class="fill"><small>${mode}</small><div class="pre">${h(m.content)}</div>
+ ${m.citations?.length?`<details><summary>Sources (${m.citations.length})</summary>${m.citations.map(c=>'<p>'+h(c)+'</p>').join('')}</details>`:''}</div></div>`
+}
+function conversation(c){
+ const p=profile(c.profile), ok=canSend(p)
+ return `<div class="conversation"><div class="line top">${portrait(p||c)}<div class="fill"><h1 class="clip">${h(c.name)}</h1><small>AI simulation</small></div>
+ ${p&&!p.deleted?btn('View profile','nav',p.id,'','quiet','profile'):''}
+ ${ok?tool('New chat','newChat',p.id,'plus'):''}${tool('Delete chat','deleteChat',c.id,'deleted')}</div>
+ <div id="log" role="log"><div class="transcript">${c.messages.length?c.messages.map(m=>message(m,p)).join(''):
+ `<div class="welcome">${portrait(p||c,'avatar preview')}<h2>Chat with ${h(c.name)}</h2><p>Say hello or ask a question. Factual answers draw on this profile’s sources.</p>
+ ${ok?(p.questions||[]).map(q=>btn(q,'question',0,'chats','',q)).join(''):''}</div>`}</div></div>
+ ${ok?`<form class="compose" data-form="send"><textarea id="message" rows="2" name="content" maxlength="4000" required placeholder="Message ${h(c.name)}" aria-label="Message"></textarea><button class="primary" aria-label="Send message" type="submit">${icon('send')}</button></form>
+ <small class="center">AI-generated replies can contain mistakes. Only this chat’s context is used.</small>`:'<p class="notice">Chat unavailable. You can still read your previous messages.</p>'}</div>`
+}
+function show(title,html){
+ modal.innerHTML=`<div class="line spread"><h2 id="modal-title">${h(title)}</h2>${tool('Close','close',0,'close')}</div>${html}<div class="dialog-error" role="alert"></div>`
+ modal.showModal()
+}
+const confirmations={
+ deleteAccount:['Delete account','You will be signed out. Restore within 30 days to keep this account.'],
+ deleteProfile:['Delete profile','This profile will disappear immediately. Restore it within 30 days to keep its knowledge. Past chats remain readable.'],
+ deleteChat:['Delete chat','All messages in this chat will be permanently deleted.'],
+ removeSource:['Remove source','Future answers will no longer use this source. Earlier messages will remain unchanged.']
+}
+function confirmAction(action,i){
+ const [title,note]=confirmations[action]
+ show(title,`<form class="stack" data-form="${action}" data-id="${i}"><p>${note}</p>
+ ${action==='deleteAccount'?'<label>Confirm password<input type="password" name="password" required autocomplete="current-password"></label>':''}
+ <div class="line"><button type="submit" class="danger">${title}</button>${btn('Cancel','close')}</div></form>`)
+}
+async function task(action,node,fn){
+ if(working)return
+ working=true
+ const button=node?.matches('form')?node.querySelector('button[type=submit]'):node
+ const original=button?.innerHTML
+ const box=modal.open?$('.dialog-error'):null
+ if(box)box.textContent=''
+ if(button){button.disabled=true;if(busy[action]&&action!=='send')button.textContent=busy[action]}
+ const started=Date.now()
+ const timer=action==='send'?setInterval(()=>{
+   const pending=$('#provisional .thinking')
+   if(pending)pending.textContent='Composing locally · '+ Math.floor((Date.now()-started)/1000)+'s elapsed. CPU replies can take a few minutes.'
+ },1000):null
+ try{await fn()}
+ catch(e){
+   if(box&&modal.open) box.textContent=e.message
+   else notify(e.message,true)
+   if(page==='chat'&&action==='send'){
+     $('#provisional')?.remove()
+     if($('.welcome'))$('.welcome').hidden=false
+     if($('#message')){
+       $('#message').readOnly=false
+       $('#message').value=$('#message').dataset.draft||$('#message').value
+     }
+     if (/unavailable|denied|insufficient knowledge/i.test(e.message)) await refresh()
+   }
+ } finally {
+   clearInterval(timer)
+   if(button){button.disabled=false;button.innerHTML=original}
+   working=false
+ }
+}
+async function refresh(){
+ const data=await api('state')
+ state=data
+ render()
+}
+document.addEventListener('click',ev=>{
+ const node=ev.target.closest('[data-action]')
+ if(!node||working)return
+ const {action,arg}=node.dataset, i=Number(node.dataset.id)
+ switch(action){
+ case 'retry':return start()
+ case 'close':return modal.close()
+ case 'menu':return document.body.classList.add('open')
+ case 'closeMenu':return document.body.classList.remove('open')
+ case 'password':{
+   const input=node.previousElementSibling
+   input.type=input.type==='password'?'text':'password'
+   node.title=input.type==='password'?'Show password':'Hide password'
+   node.setAttribute('aria-label',node.title); return
+ }
+ case 'auth':auth=arg; return render()
+ case 'question':$('#message').value=arg; $('#message').focus(); return
+ case 'noPic':{
+   const field=$('input[name=picture]')
+   field.value='';field.dataset.removed='1'
+   $('.preview').outerHTML=portrait({display:'?'},'avatar preview'); return
+ }
+ case 'deleteAccount':case 'deleteChat':case 'deleteProfile':case 'removeSource':return confirmAction(action,i)
+ case 'addSource':return addSource(i)
+ }
+ task(action,node,async()=>{
+   if(action==='nav'){
+     state=await api('state')
+     return go(arg,i)
+   }
+   if(action==='suggest'){
+     const result=await api('suggest',{id:i})
+     show('Suggested style','<p class="pre">'+h(result.style)+'</p>'+btn('Use this style','useStyle',0,'check','primary',result.style))
+     return
+   }
+   if(action==='useStyle'){
+     $('textarea[name=style]').value=arg;modal.close();notify('Save the profile to apply this style.');return
+   }
+   if(action==='readSource'){
+     const source=profile(id).sources.find(s=>s.id===i)
+     const result=await api('readSource',{id,source:i})
+     show(source.name,'<small>'+h(source.provenance)+'</small><div class="pre space">'+h(result.text)+'</div>'); return
+   }
+   state=await api(action,{id:i,email:arg})
+   if(action==='logout')return signedOut()
+   if(action==='newChat')return go('chat',chats().find(c=>c.profile===i).id)
+   if(action==='restore')return go('profile',i)
+   if(action==='request')notify('Access request sent.')
+   if(action==='deny'||action==='grant')notify('Access updated.')
+   render()
+ })
+})
+const dataURL=file=>new Promise((resolve,reject)=>{
+ const reader=new FileReader()
+ reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Could not read file.'))
+ reader.readAsDataURL(file)
+})
+document.addEventListener('submit',ev=>{
+ ev.preventDefault()
+ const form=ev.target,action=form.dataset.form,i=Number(form.dataset.id)
+ const fields=Object.fromEntries(new FormData(form))
+ task(action,form,async()=>{
+   let payload=fields
+   if(action==='save'){
+     const file=fields.picture
+     if(file.size>2097152)throw Error('Use a picture up to 2 MB.')
+     fields.picture=file.size?await dataURL(file):form.elements.picture.dataset.removed?'':profile(id)?.picture||''
+     fields.shareSources=!!fields.shareSources
+     if(id)fields.id=id
+   }else if(action==='addSource'){
+     fields.permission=true;fields.id=id
+     if(i)fields.replace=i
+     if(fields.file){
+       if(fields.file.size>10485760)throw Error('Use a file up to 10 MB.')
+       fields.data=await dataURL(fields.file)
+       fields.fileName=fields.file.name;delete fields.file
+     }
+   }else if(action==='send'){
+     fields.id=id;fields.content=fields.content.trim()
+     if(!fields.content)throw Error('Enter a message.')
+     $('#message').readOnly=true
+     $('#message').dataset.draft=fields.content
+     $('#message').value=''
+     if($('.welcome'))$('.welcome').hidden=true
+     $('.transcript').insertAdjacentHTML('beforeend','<div id="provisional"><div class="question pre">'+h(fields.content)+'</div><p class="thinking">Composing a reply…</p></div>')
+     $('#log').scrollTop=$('#log').scrollHeight
+   }else if(action==='grant'||action==='deleteChat'||action==='deleteProfile')fields.id=i
+   else if(action==='removeSource')payload={id,source:i}
+   const result=await api(action,payload)
+   state=result; modal.close()
+   if(action==='deleteAccount')return signedOut()
+   if(['login','signup','recover'].includes(action)){
+     auth='login';return go(action==='recover'?'deleted':'discover',0,true)
+   }
+   if(action==='save'){
+     const saved=owned().find(p=>p.name.toLowerCase()===fields.name.trim().toLowerCase())
+     notify('Profile saved.')
+     return go(id?'profile':'knowledge',saved.id,true)
+   }
+   if(action==='deleteProfile')return go('deleted',0,true)
+   if(action==='deleteChat'&&page==='chat')return go('chats',0,true)
+   if(action==='addSource')notify('Source indexed.')
+   if(action==='removeSource')notify('Source removed from future retrieval.')
+   if(action==='grant'){notify('Access granted.');form.reset()}
+   render()
+ })
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')document.body.classList.remove('open')
+ if(e.target.id==='message'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit()}
+})
+modal.addEventListener('cancel',e=>{if(working)e.preventDefault()})
+document.addEventListener('input',e=>{
+ const f=e.target
+ if(f.id==='search'){
+   const found=filterProfiles(state.profiles,f.value)
+   $('#results').textContent=f.value?'Search results':'All profiles'
+   $('#count').textContent=found.length+' profile'+(found.length===1?'':'s')
+   $('#profiles').innerHTML=cards(found)||empty('No profiles match your search.')
+ }
+ if(f.name==='name'&&page==='edit'&&!modal.open){
+   clearTimeout(nameTimer)
+   const hint=$('#availability'), value=f.value
+   if(!f.validity.valid){hint.textContent='Use 3–40 letters, numbers, periods, hyphens or underscores.';return}
+   if(value.toLowerCase()===profile(id)?.name.toLowerCase()){hint.textContent='Current profile name.';return}
+   hint.textContent='Checking availability…'
+   nameTimer=setTimeout(async()=>{
+     try{
+       const data=await api('available',{name:value})
+       if(f.value===value)hint.textContent=data.available?'Name available.':'This name is taken.'
+     }catch(e){hint.textContent=e.message}
+   },300)
+ }
+})
+document.addEventListener('change',async e=>{
+ const f=e.target
+ if(f.name==='format')$('#source-input').innerHTML=sourceInput(f.value)
+ if(f.name==='visibility')$('#visibility').textContent=visibilityHint(f.value)
+ if(f.name==='file'&&f.files[0])f.form.elements.namedItem('name').value=f.files[0].name
+ if(f.name==='picture'&&f.files[0]){
+   const file=f.files[0]
+   if(file.size>2097152||!['image/png','image/jpeg','image/webp'].includes(file.type)){
+     f.value='';notify('Choose a PNG, JPEG or WebP up to 2 MB.',true);return
+   }
+   try{
+     const picture=await dataURL(file)
+     if(f.isConnected&&f.files[0]===file)$('.preview').outerHTML=portrait({picture},'avatar preview')
+   }catch(e){notify(e.message,true)}
+ }
+})
+async function start(){
+ try{await refresh()}
+ catch(e){root.innerHTML='<div class="boot">'+h(e.message)+' '+btn('Retry','retry')+'</div>'}
+}
+start()
+
+
+

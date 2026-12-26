@@ -1,0 +1,37 @@
+# Local service and data guide
+
+Run `python server.py` from the project after following the model setup steps in the README. The HTTP server binds only to 127.0.0.1. The default URL is http://127.0.0.1:8765/. A running instance owns its port. To test a clean setup, set both environment variables to new values before starting a second server in another PowerShell session.
+
+```powershell
+$env:CHHAL_DATA = Join-Path $env:LOCALAPPDATA 'ChhalAI-Review'
+$env:CHHAL_PORT = '8876'
+python server.py
+```
+
+Never place the data directory under public/. For a local backup, stop the server and copy the entire data directory to private storage. Protect the backup using the same access restrictions as the original. Restoring an old backup can restore deleted material and old sessions. Do not distribute the database or backups.
+
+## Data lifecycle
+
+The default database lives at `data/chhal.sqlite3`. On first launch the service applies `migrations/001.sql`. At each startup it loads missing read-only samples from `samples/*.json`. Each fixture name is reserved by a system-owned record. The service does not overwrite existing samples. Use a separate new data directory to evaluate revised fixtures.
+
+- User addresses are case-folded. Email verification and password reset are deferred. Use test accounts with separate passwords. Session cookies are HTTP-only, SameSite Strict, scoped to /api/ and expire after seven days. Server records contain token digests, and passwords use salted scrypt with N=32768, r=8, p=3.
+- A transaction serializes writes, validates ownership and checks access. Explicit grants survive visibility changes. Only private-visible profiles accept requests. Switching out of that mode clears pending requests. A hidden handle can make an availability check return unavailable without exposing the profile.
+- Each chat belongs to its participant and one profile. A profile owner cannot inspect other people's transcripts. Changes to chat or profile versions invalidate in-flight replies. The server releases SQLite before running document extraction and model calls, then rechecks the session and access before saving.
+- A source stores its label, provenance, permission assertion, extracted text, chunks and timestamp. The service discards uploaded document bytes after extraction. The full text sharing flag controls direct source reading for people with chat access. Responses and citations may still reveal excerpts and source labels. Make separate profiles for audiences requiring different information boundaries.
+- Adding or replacing a source requires a permission assertion. The application cannot establish the truth of a user's licensing declaration. Updates replace the source and its chunks atomically. Readiness is recalculated on every source change. Deleted text is excluded from new retrieval. Previously delivered messages and citations remain in the participant's history.
+- Chat deletion is immediate. Profile and account deletion each start an independent 30-day clock. Account deletion requires the password and no active profiles and invalidates every session. Restore the account first, then any eligible profiles. Profile grants remain attached during retention. Recovery cannot reset an earlier profile deadline.
+- Cleanup runs at startup, during API transactions and roughly every five minutes while idle. Expired profiles lose their material, chunks, permissions and profile data. Participant chats remain readable with a snapshot of the display name and a null profile link. Expired accounts lose their own chats and permissions. Prior recipients' transcripts are retained. SQLite secure_delete is enabled, but filesystem backups and storage-device remnants are outside application control.
+
+## Prototype boundaries
+
+The local service is for trusted internal testing. It assumes a private Windows account. SQLite and source text are unencrypted on disk, HTTP is loopback-only, and another process with filesystem access can read the data. Do not expose this server through a public tunnel or deploy it as a network service. Logging excludes request bodies, paths and headers. Review rate limits, audit logs, parser isolation, storage protection, identity verification, TLS and session handling before any hosted deployment.
+
+The JSON request limit is 16 MiB, including encoded file data. A source file can contain up to 10 MiB, the extracted result up to one million characters, and a profile picture up to 2 MiB. Profile pictures accept PNG, JPEG and WebP data URLs, with header checks only. Retrieval is synchronous. State responses currently include the user's whole chat history. Pagination and incremental refresh will matter as data grows.
+
+## Verification
+
+```powershell
+python -m unittest discover -s tests -p test_server.py -v
+```
+
+These tests use real loopback HTTP, a temporary SQLite file and a dynamically selected port. A spy isolates inference in deterministic server tests so revocation, login expiry and generation failures can be triggered during a request. They do not measure model accuracy. The separate quality evaluation covers real inference.

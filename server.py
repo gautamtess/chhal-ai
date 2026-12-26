@@ -1,0 +1,508 @@
+"""Chhal AI local-only HTTP and SQLite service."""
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import sqlite3
+import time
+from contextlib import closing
+from http.cookies import SimpleCookie, CookieError
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+PUBLIC = ROOT / 'public'
+SAMPLES = ROOT / 'samples'
+DATA = Path(os.getenv('CHHAL_DATA') or ROOT / 'data').resolve()
+PORT = int(os.getenv('CHHAL_PORT', '8765'))
+MONTH = 30*86400
+SESSION = 7*86400
+MAX_REQUEST = 16*1024*1024
+
+
+class Problem(Exception):
+    def __init__(self, error, code=400, **details):
+        self.code = code
+        self.payload = dict(error=error, **details)
+        super().__init__(error)
+
+
+def check(ok, message='Invalid request.', code=400):
+    if not ok:
+        raise Problem(message, code)
+
+
+def field(d, key, length, required=True):
+    value = d.get(key, '')
+    check(isinstance(value, str) and '\x00' not in value, f'Invalid {key}.')
+    value = value if key == 'password' else value.strip()
+    check(len(value) <= length, f'{key.capitalize()} exceeds {length} characters.')
+    check(value or not required, f'{key.capitalize()} required.')
+    return value
+
+
+def ident(d, key='id'):
+    n = d.get(key)
+    check(type(n) is int and 0 < n < 2**63)
+    return n
+
+
+def handle(d):
+    name = field(d,'name',40)
+    check(re.fullmatch(r'[a-zA-Z0-9_.-]{3,40}',name),
+          'Use 3–40 letters, numbers, dots, dashes or underscores.')
+    return name
+
+
+def email_value(d):
+    email = field(d,'email',254).casefold()
+    check(re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+',email), 'Enter a valid email address.')
+    return email
+
+
+def digest(password, salt=None):
+    salt = salt or secrets.token_hex(16)
+    derived = hashlib.scrypt(password.encode(),salt=bytes.fromhex(salt),n=2**15,r=8,p=3,maxmem=64*1024*1024)
+    return salt+':'+derived.hex()
+
+
+def verify(user, password, status=401):
+    stored = user['digest'] if user else '0'*32+':'
+    actual = digest(password,stored.split(':')[0])
+    check(user and hmac.compare_digest(stored,actual), 'Incorrect email or password.',status)
+
+
+def decode_data(data, limit):
+    check(isinstance(data,str) and data.startswith('data:') and ';base64,' in data,'Invalid file.')
+    try:
+        raw = base64.b64decode(data.split(';base64,',1)[1], validate=True)
+    except ValueError:
+        raise Problem('Invalid file encoding.') from None
+    check(0 < len(raw) <= limit*1024*1024, f'Use a non-empty file up to {limit} MiB.')
+    return raw
+
+
+def picture(d):
+    data = field(d,'picture',2900000,False)
+    if data:
+        raw = decode_data(data,2)
+        formats = {'data:image/png':b'\x89PNG\r\n\x1a\n','data:image/jpeg':b'\xff\xd8\xff','data:image/webp':b'RIFF'}
+        kind = data.split(';base64,',1)[0]
+        check(kind in formats and raw.startswith(formats[kind]) and
+              (kind!='data:image/webp' or raw[8:12]==b'WEBP'),'Choose a PNG, JPEG or WebP picture.')
+    return data
+
+
+def now():
+    return int(time.time())
+
+
+def connect():
+    db = sqlite3.connect(DATA/'chhal.sqlite3',timeout=30)
+    db.row_factory = sqlite3.Row
+    db.execute('pragma foreign_keys=on')
+    db.execute('pragma secure_delete=on')
+    return db
+
+
+def purge(db):
+    expiry = now()-MONTH
+    db.execute('delete from sessions where expires<=?',(now(),))
+    db.execute('delete from profiles where deleted<=?',(expiry,))
+    db.execute('delete from users where deleted<=?',(expiry,))
+
+
+def sources(db, pid):
+    return [dict(id=r['id'],name=r['name'],text=r['body'],provenance=r['provenance'],
+                 chunks=json.loads(r['chunks']))
+            for r in db.execute('select * from sources where profile=? order by id',(pid,))]
+
+
+def refresh(db, pid):
+    import knowledge
+    passages = [dict(id=s['id'],title=s['name'],text=chunk)
+                for s in sources(db,pid) for chunk in s['chunks']]
+    db.execute('update profiles set ready=?,updated=?,revision=revision+1 where id=?',
+               (int(knowledge.ready(passages)),now(),pid))
+
+
+def insert(db,pid,name,provenance,body,chunks):
+    db.execute('insert into sources(profile,name,provenance,permission,body,chunks,added) values(?,?,?,1,?,?,?)',
+               (pid,name,provenance,body,json.dumps(chunks),now()))
+
+
+def init():
+    import knowledge
+    if DATA == PUBLIC.resolve() or PUBLIC.resolve() in DATA.parents:
+        raise RuntimeError('CHHAL_DATA must be outside public/.')
+    DATA.mkdir(parents=True,exist_ok=True)
+    with closing(connect()) as db, db:
+        if db.execute('pragma user_version').fetchone()[0]==0:
+            db.executescript((ROOT/'migrations/001.sql').read_text(encoding='utf-8-sig'))
+        db.execute('begin immediate')
+        purge(db)
+        for path in sorted(SAMPLES.glob('*.json')):
+            p = json.loads(path.read_text(encoding='utf-8-sig'))
+            row = db.execute('select id,owner from profiles where name=?',(p['name'],)).fetchone()
+            if row:
+                if row['owner'] is not None:
+                    raise RuntimeError('A user profile conflicts with a sample name.')
+                continue
+            cursor = db.execute("""insert into profiles
+                (name,display,description,style,picture,visibility,share,questions,created,updated)
+                values(?,?,?,?,?,'public',1,?,?,?)""",
+                (p['name'],p['display'],p['description'],p['style'],p['picture'],
+                 json.dumps(p.get('questions',[])),now(),now()))
+            for s in p['sources']:
+                insert(db,cursor.lastrowid,s['title'],s['url']+' · '+s['license'],
+                       s['text'],knowledge.chunks(s['text']))
+            refresh(db,cursor.lastrowid)
+
+
+def extract(d):
+    import knowledge
+    name = field(d,'name',255)
+    url = field(d,'url',2048,False)
+    provenance = field(d,'provenance',2048,not url)
+    check(d.get('permission') is True, 'Confirm permission to use this material.')
+    check(sum(bool(d.get(k)) for k in ['data','url','text'])==1, 'Choose one knowledge source.')
+    try:
+        if url:
+            text = knowledge.extract_url(url)
+            provenance = url if not provenance or provenance==url else url+' · '+provenance
+        elif d.get('data'):
+            text = knowledge.extract_file(field(d,'fileName',255,False) or name,decode_data(d['data'],10))
+        else:
+            text = field(d,'text',1000000)
+        check(0 < len(text) <= 1000000,'Use a source containing 1 to 1,000,000 extracted characters.')
+        chunks = knowledge.chunks(text)
+        check(chunks, 'No usable passages found.')
+    except ValueError as exc:
+        raise Problem(str(exc)[:300]) from None
+    except OSError:
+        raise Problem('Could not read this source.') from None
+    return name,provenance,text,chunks
+
+
+class Request:
+    def __init__(self, db, token):
+        self.db = db
+        self.sql = db.execute
+        self.cookie = None
+        self.token = hashlib.sha256(token.encode()).digest()
+
+    def one(self, statement, *args):
+        return self.sql(statement,args).fetchone()
+
+    def authenticate(self):
+        row = self.one('select email from sessions where token=? and expires>?',self.token,now())
+        self.email = row['email'] if row else None
+
+    def revoke_session(self):
+        self.sql('delete from sessions where token=?',(self.token,))
+        self.cookie = ''
+        self.email = None
+
+    def sign_in(self, action, d):
+        email = email_value(d)
+        password = field(d,'password',256)
+        user = self.one('select * from users where email=?',email)
+        if action=='signup':
+            check(len(password)>=8,'Choose a password with at least 8 characters.')
+            check(not user,'Email already registered.',409)
+            self.sql('insert into users(email,digest) values(?,?)',(email,digest(password)))
+        else:
+            verify(user,password)
+            if action=='recover':
+                check(user['deleted'],'This account is active. Sign in instead.')
+                self.sql('update users set deleted=null where email=?',(email,))
+            elif user['deleted']:
+                raise Problem('Restore this account to sign in.',403,deleted=True)
+        self.revoke_session()
+        self.email = email
+        self.cookie = secrets.token_hex(32)
+        self.sql('insert into sessions values(?,?,?)',
+                 (hashlib.sha256(self.cookie.encode()).digest(),email,now()+SESSION))
+
+    def profile(self,pid,owner=False,deleted=False):
+        p = self.one('select * from profiles where id=?',pid)
+        check(p and (not p['deleted'] or deleted),'Profile unavailable.',403)
+        if owner:
+            check(p['owner']==self.email,'Profile unavailable.',403)
+        return p
+
+    def allowed(self,p):
+        return p['owner']==self.email or p['visibility']=='public' or bool(self.one(
+            'select 1 from permissions where profile=? and email=? and approved=1',p['id'],self.email))
+
+    def state(self):
+        out = dict(email=self.email,profiles=[],chats=[])
+        if not self.email:
+            return out
+        for p in self.sql('select * from profiles order by id'):
+            pid = p['id']
+            owner = p['owner']==self.email
+            access = not p['deleted'] and self.allowed(p)
+            if not owner and (p['deleted'] or (p['visibility']=='hidden' and not access)):
+                continue
+            permissions = self.sql('select * from permissions where profile=?',(pid,)).fetchall() if owner else []
+            visible = access and (owner or p['share'])
+            out['profiles'].append(dict(
+                id=pid,name=p['name'],display=p['display'],description=p['description'],
+                picture=p['picture'],style=p['style'] if owner else '',created=p['created'],updated=p['updated'],
+                visibility=p['visibility'],deleted=p['deleted'],owner=owner,ready=bool(p['ready']),
+                access=access,shareSources=bool(p['share']),questions=json.loads(p['questions']),
+                pending=bool(self.one('select 1 from permissions where profile=? and email=? and approved=0',
+                                      pid,self.email)),
+                grants=[r['email'] for r in permissions if r['approved']],
+                requests=[r['email'] for r in permissions if not r['approved']],
+                sources=[dict(r) for r in self.sql(
+                    'select id,name,provenance from sources where profile=? order by id',(pid,))] if visible else []))
+        out['chats'] = [dict(id=c['id'],profile=c['profile'],name=c['name'],messages=json.loads(c['messages']))
+                        for c in self.sql('select * from chats where participant=? order by id',(self.email,))]
+        return out
+
+    def save(self,d):
+        pid = ident(d) if d.get('id') else None
+        if pid:
+            self.profile(pid,owner=True)
+        name = handle(d)
+        existing = self.one('select id from profiles where name=?',name)
+        check(not existing or existing['id']==pid,'Profile name unavailable.',409)
+        visibility = d.get('visibility','hidden')
+        check(visibility in ('public','visible','hidden'),'Invalid visibility.')
+        values = (name,field(d,'display',80),field(d,'description',2000,False),field(d,'style',2000,False),
+                  picture(d),visibility,int(d.get('shareSources') is True),now())
+        if pid:
+            self.sql("""update profiles set name=?,display=?,description=?,style=?,picture=?,visibility=?,
+                share=?,updated=?,revision=revision+1 where id=?""",values+(pid,))
+            if visibility!='visible':
+                self.sql('delete from permissions where profile=? and approved=0',(pid,))
+        else:
+            self.sql("""insert into profiles(name,display,description,style,picture,visibility,share,updated,
+                owner,created) values(?,?,?,?,?,?,?,?,?,?)""",values+(self.email,now()))
+
+    def slow(self,p,fn,*args):
+        """Release SQLite during model calls and downloads, then confirm the same authorization."""
+        email = self.email
+        self.db.commit()
+        try:
+            result = fn(*args)
+        except RuntimeError as exc:
+            raise Problem(str(exc)[:300],503) from None
+        self.sql('begin immediate')
+        self.authenticate()
+        check(self.email==email,'Sign in again.',401)
+        fresh = self.profile(p['id'])
+        check(fresh['revision']==p['revision'] and self.allowed(fresh),
+              'Profile or permissions changed. Refresh and try again.',409)
+        return result
+
+    def send(self,d):
+        import engine
+        from intents import social
+        cid = ident(d)
+        question = field(d,'content',4000)
+        c = self.one('select * from chats where participant=? and id=?',self.email,cid)
+        check(c,'Chat unavailable.',403)
+        p = self.profile(c['profile'])
+        check(self.allowed(p),'Access denied.',403)
+        check(p['ready'],'Insufficient knowledge for chat.')
+        history = json.loads(c['messages'])
+        material=[] if social(question,p['display']) else sources(self.db,p['id'])
+        answer = self.slow(p,engine.reply,p['display'],p['style'],material,history,question)
+        msg = dict(role='assistant',content=answer['content'],citations=answer.get('citations',[]))
+        if answer.get('mode'):
+            msg['mode'] = answer['mode']
+        history.extend([dict(role='user',content=question,citations=[]),msg])
+        changed = self.sql("""update chats set messages=?,revision=revision+1
+            where id=? and participant=? and revision=?""",(json.dumps(history),cid,self.email,c['revision']))
+        check(changed.rowcount,'Chat changed. Refresh and try again.',409)
+
+    def run(self,action,d):
+        self.sql('begin immediate')
+        purge(self.db)
+        self.authenticate()
+        # The first page load has no prior in-memory identity. Only bootstrap
+        # reads may use null when a valid browser cookie already exists.
+        if 'expectedEmail' in d and not (action=='state' and d['expectedEmail'] is None):
+            check(d['expectedEmail']==self.email,'Account changed. Refresh to continue.',401)
+        if action=='state':
+            return self.state()
+        if action in ('signup','login','recover'):
+            self.sign_in(action,d)
+        elif action=='logout':
+            self.revoke_session()
+        else:
+            check(self.email,'Sign in again.',401)
+            if action=='deleteAccount':
+                verify(self.one('select * from users where email=?',self.email),field(d,'password',256),403)
+                check(not self.one('select 1 from profiles where owner=? and deleted is null',self.email),
+                      'Delete all active profiles first.')
+                self.sql('delete from sessions where email=?',(self.email,))
+                self.sql('update users set deleted=? where email=?',(now(),self.email))
+                self.revoke_session()
+            elif action=='available':
+                return dict(available=not self.one('select 1 from profiles where name=?',handle(d)))
+            elif action=='save':
+                self.save(d)
+            elif action=='send':
+                self.send(d)
+            elif action=='deleteChat':
+                cursor = self.sql('delete from chats where id=? and participant=?',(ident(d),self.email))
+                check(cursor.rowcount,'Chat unavailable.',403)
+            else:
+                result = self.profile_action(action,d)
+                if result is not None:
+                    return result
+        return self.state()
+
+    def profile_action(self,action,d):
+        pid = ident(d)
+        p = self.profile(pid,owner=action not in ('request','newChat','readSource'),deleted=action=='restore')
+        if action=='request':
+            check(p['visibility']=='visible' and not self.allowed(p),'Profile unavailable.',403)
+            self.sql('insert or ignore into permissions values(?,?,0)',(pid,self.email))
+        elif action in ('grant','deny'):
+            email = email_value(d)
+            check(email!=self.email,'Already the owner.')
+            if action=='grant':
+                check(self.one('select 1 from users where email=? and deleted is null',email),
+                      'Enter the email of a registered user.')
+                self.sql('insert or replace into permissions values(?,?,1)',(pid,email))
+            else:
+                self.sql('delete from permissions where profile=? and email=?',(pid,email))
+            self.sql('update profiles set revision=revision+1,updated=? where id=?',(now(),pid))
+        elif action in ('deleteProfile','restore'):
+            check(action!='restore' or p['deleted'],'Profile is already active.')
+            self.sql('update profiles set deleted=?,updated=?,revision=revision+1 where id=?',
+                     (None if action=='restore' else now(),now(),pid))
+        elif action=='newChat':
+            check(self.allowed(p),'Access denied.',403)
+            check(p['ready'],'Insufficient knowledge for chat.')
+            self.sql('insert into chats(participant,profile,name) values(?,?,?)',(self.email,pid,p['display']))
+        elif action=='readSource':
+            check(self.allowed(p) and (p['owner']==self.email or p['share']),'Access denied.',403)
+            row = self.one('select body from sources where id=? and profile=?',ident(d,'source'),pid)
+            check(row,'Source unavailable.',404)
+            return dict(text=row['body'])
+        elif action in ('addSource','removeSource'):
+            if action=='addSource':
+                material = self.slow(p,extract,d)
+            if action=='removeSource' or d.get('replace'):
+                sid = ident(d,'source' if action=='removeSource' else 'replace')
+                cursor = self.sql('delete from sources where id=? and profile=?',(sid,pid))
+                check(cursor.rowcount,'Source unavailable.',404)
+            if action=='addSource':
+                insert(self.db,pid,*material)
+            refresh(self.db,pid)
+        elif action=='suggest':
+            import engine
+            check(p['ready'],'Add more knowledge first.')
+            return dict(style=self.slow(p,engine.suggest,sources(self.db,pid)))
+        else:
+            raise Problem('Unknown action.',404)
+
+
+class Handler(SimpleHTTPRequestHandler):
+    """Loopback-only API. Never dispatch static requests above public/."""
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
+                      '.js':'text/javascript','.svg':'image/svg+xml','.css':'text/css'}
+
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,directory=str(PUBLIC),**kwargs)
+
+    def log_message(self,*args):
+        # No HTTP paths, query strings, headers or chat contents in logs.
+        pass
+
+    def end_headers(self):
+        self.send_header('Cache-Control','no-store')
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Referrer-Policy','no-referrer')
+        self.send_header('Content-Security-Policy',
+                         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+                         "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        super().end_headers()
+
+    def host_ok(self):
+        port = self.server.server_port
+        return self.headers.get('Host') in (f'localhost:{port}',f'127.0.0.1:{port}')
+
+    def send_head(self):
+        try:
+            path = Path(self.translate_path(self.path)).resolve()
+            if self.host_ok() and (path==PUBLIC.resolve() or
+                                  (PUBLIC.resolve() in path.parents and path.is_file())):
+                return super().send_head()
+        except (ValueError,OSError):
+            pass
+        self.send_error(404)
+
+    def payload(self):
+        check(self.host_ok(),'Invalid host.',403)
+        origin = 'http://'+self.headers['Host']
+        check(self.headers.get('Origin',origin)==origin,'Invalid origin.',403)
+        check(self.headers.get('Sec-Fetch-Site','same-origin') in ('same-origin','none'),'Invalid site.',403)
+        check(self.headers.get_content_type()=='application/json','Use JSON.',415)
+        size = int(self.headers.get('Content-Length','0'))
+        check(0 < size <= MAX_REQUEST,'Request too large or empty.',413)
+        data = json.loads(self.rfile.read(size).decode('utf-8'))
+        check(isinstance(data,dict),'Expected an object.')
+        # Reject lone surrogates before passing user-controlled strings to SQLite.
+        json.dumps(data,ensure_ascii=False,allow_nan=False).encode('utf-8')
+        return data
+
+    def do_POST(self):
+        cookie = None
+        key = 'chhal_'+str(self.server.server_port)
+        try:
+            self.connection.settimeout(30)
+            check(self.path.startswith('/api/'),'Unknown action.',404)
+            try:
+                d = self.payload()
+                item = SimpleCookie(self.headers.get('Cookie','')).get(key)
+            except (ValueError,RecursionError,CookieError):
+                raise Problem('Invalid request encoding.') from None
+            with closing(connect()) as db, db:
+                req = Request(db,item.value if item else '')
+                result = req.run(self.path[5:],d)
+                code,cookie = 200,req.cookie
+        except Problem as exc:
+            code,result = exc.code,exc.payload
+        except Exception as exc:
+            print('API failure:',type(exc).__name__,flush=True)
+            code,result = 500,dict(error='Unexpected local server error.')
+        body = json.dumps(result).encode()
+        self.send_response(code)
+        self.send_header('Content-Type','application/json; charset=utf-8')
+        self.send_header('Content-Length',str(len(body)))
+        if cookie is not None:
+            age = SESSION if cookie else 0
+            self.send_header('Set-Cookie',f'{key}={cookie}; HttpOnly; Path=/api/; SameSite=Strict; Max-Age={age}')
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except OSError:
+            pass
+
+
+class LocalServer(ThreadingHTTPServer):
+    allow_reuse_address = False
+
+    def service_actions(self):
+        # Catch retention expiry even when no one uses the UI.
+        if time.monotonic() >= getattr(self,'next_cleanup',0):
+            self.next_cleanup = time.monotonic()+300
+            with closing(connect()) as db, db:
+                purge(db)
+
+
+if __name__=='__main__':
+    with LocalServer(('127.0.0.1',PORT),Handler) as server:
+        init()
+        print(f'Chhal AI at http://127.0.0.1:{server.server_port}',flush=True)
+        server.serve_forever()

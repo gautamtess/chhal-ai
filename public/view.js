@@ -1,0 +1,59 @@
+// Every string from a profile, user, or model passes through esc before rendering.
+export function esc(value) {
+  const entities = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }
+  return String(value ?? '').replace(/[&<>"']/g, char => entities[char])
+}
+
+const paths = {
+ discover: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM17 7l-3 7-7 3 3-7z',
+ profiles:'M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1M18 5a4 4 0 0 1 0 7m2 3a6 6 0 0 1 3 5',
+ account:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
+ chats:'M21 11a9.5 8.5 0 0 1-13 8L3 21l1.5-5A9.5 8.5 0 1 1 21 11ZM8 11h8',
+ requests:'M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21a7 7 0 0 1 11-6m2 3 2.5 2.5L23 14',
+ knowledge:'M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14',
+ arrow:'M4 12h16m-6-6 6 6-6 6', back:'M20 12H4m6-6-6 6 6 6', plus:'M12 5v14M5 12h14',
+ menu:'M3 6h18M3 12h18M3 18h18', close:'M6 6l12 12M18 6 6 18',send:'M12 20V4m-7 7 7-7 7 7',
+ search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Zm-2 6 6 6',
+ check:'M4 13l5 5L20 6',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
+ eye:'M2 12C6 2 18 2 22 12c-4 10-16 10-20 0Zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ deleted:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7',
+ edit:'m4 15 12-12 5 5L9 20l-6 1zM14 5l5 5',
+ spark:'M10 4C11 11 13 12 19 13 13 14 11 15 10 22 9 15 7 14 1 13 7 12 9 11 10 4ZM19 1v6m-3-3h6',
+ more:'M9 6l6 6-6 6', logout:'M10 4H4v16h6M9 12h12m-5-5 5 5-5 5',
+ file:'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6',
+ restore:'M3 4v6h6M3 10a9 9 0 1 1 2 9M12 7v6l3 2',
+ settings:'M3 7h5m5 0h8M3 17h8m5 0h5M13 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm3 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z'
+}
+export function icon(name) {
+ return name ? '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>' : ''
+}
+export function attr(action, id='', arg=''){
+ return 'data-action="'+esc(action)+'" data-id="'+esc(id)+'" data-arg="'+esc(arg)+'"'
+}
+export function btn(label, action, id, glyph, cls='', arg=''){
+ return '<button type="button" class="'+cls+'" '+attr(action,id,arg)+'>'+icon(glyph)+esc(label)+'</button>'
+}
+export function tool(label,action,id,glyph,arg=''){
+ return '<button type="button" class="tool" '+attr(action,id,arg)+' aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon(glyph)+'</button>'
+}
+export const labels={public:'Public',visible:'Private · Visible', hidden:'Private · Hidden'}
+export function portrait(p,cls='avatar'){
+ const url = p?.picture || ''
+ const initial=esc((p?.display || p?.name || '?').trim()[0].toUpperCase())
+ if (!/^\/portraits\/[\w.-]+\.jpe?g$/i.test(url) && !/^data:image\/(jpeg|png|webp);base64,/i.test(url))
+   return '<span class="monogram '+cls+'" aria-hidden="true">'+initial+'</span>'
+ return '<img class="'+cls+'" src="'+esc(url)+'" alt="">'
+}
+export function filterProfiles(profiles,q) {
+ const tokens=q.toLowerCase().replace(/^@/,'').trim().split(/\s+/)
+ return profiles.filter(p => !p.deleted && tokens.every(t => [p.name,p.display,p.description].some(s => s?.toLowerCase().includes(t))))
+}
+export function canSend(profile){
+ return !!(profile && !profile.deleted && profile.ready && profile.access)
+}
+export function chatTitle(chat){
+ return chat.messages.find(m=>m.role==='user')?.content || 'New chat'
+}
+export function expiry(timestamp){
+ return new Date((timestamp+2592000)*1000).toLocaleString('en',{dateStyle:'medium',timeStyle:'short'})
+}
