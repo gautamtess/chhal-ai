@@ -1,4 +1,8 @@
-"""Single local worker. JSON lines over private pipes, fresh context for each turn."""
+"""Request-scoped routing. Local by default, no implicit network fallback."""
+import os
+import http.client
+from contextlib import contextmanager
+from contextvars import ContextVar
 import atexit
 import json
 from pathlib import Path
@@ -8,6 +12,58 @@ from threading import Thread, Lock
 
 _worker = None
 _mutex = Lock()
+GROQ_MODEL = 'openai/gpt-oss-20b'
+_request = ContextVar('inference', default=None)
+
+def groq_key():
+    key=os.getenv('GROQ_API_KEY','').strip()
+    if key:
+        return key
+    try:
+        for line in Path(__file__).with_name('.env').read_text(encoding='utf-8-sig').splitlines():
+            name,sep,value=line.partition('=')
+            if sep and name.strip()=='GROQ_API_KEY':
+                return value.strip().strip('"').strip("'")
+    except (OSError,UnicodeError):
+        pass
+    return ''
+
+@contextmanager
+def provider(name):
+    if name not in ('local','groq'):
+        raise ValueError('Unknown provider')
+    state={'provider':name,'calls':0}
+    token=_request.set(state)
+    try:
+        yield state
+    finally:
+        _request.reset(token)
+
+def _groq(system,prompt,tokens):
+    key=groq_key()
+    if not key or not key.isascii() or not key.isprintable() or ' ' in key:
+        raise RuntimeError('Configure GROQ_API_KEY on this computer first.')
+    body=json.dumps(dict(model=GROQ_MODEL,temperature=0,reasoning_effort='low',
+        include_reasoning=False,max_completion_tokens=512+tokens,
+        messages=[dict(role='system',content=system),dict(role='user',content=prompt)]))
+    conn=http.client.HTTPSConnection('api.groq.com',timeout=30)
+    try:
+        conn.request('POST','/openai/v1/chat/completions',body,
+                     {'Authorization':'Bearer '+key,'Content-Type':'application/json'})
+        response=conn.getresponse()
+        if response.status!=200:
+            problems={401:'Groq rejected the API key.',403:'Groq access denied. Check model permissions.',
+                      429:'Groq rate limit reached. Try again later.'}
+            raise RuntimeError(problems.get(response.status,f'Groq request failed (HTTP {response.status}).'))
+        choice=json.loads(response.read(256000))['choices'][0]
+        result=choice['message']['content']
+        if choice.get('finish_reason')!='stop' or not isinstance(result,str) or not result.strip():
+            raise RuntimeError('Groq returned an incomplete response.')
+        return result.strip()
+    except (OSError,http.client.HTTPException,ValueError,KeyError,IndexError,TypeError,AttributeError):
+        raise RuntimeError('Groq connection or response failed. Check internet access and retry.') from None
+    finally:
+        conn.close()
 
 def _reader(proc, output):
     for line in proc.stdout:
@@ -25,11 +81,17 @@ def close():
 
 def generate(system, prompt, tokens=75):
     global _worker, _output
+    state=_request.get()
+    if state:
+        state['calls']+=1
+        if state['provider']=='groq':
+            return _groq(system,prompt,tokens)
     with _mutex:
         if not _worker or _worker.poll() is not None:
             _output = Queue()
             _worker = subprocess.Popen(["node", "inference.mjs"],cwd=Path(__file__).parent,
                 stdin=subprocess.PIPE,stdout=subprocess.PIPE,encoding="utf-8",
+                env={k:v for k,v in os.environ.items() if k.upper()!='GROQ_API_KEY'},
                 creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
             Thread(target=_reader,args=(_worker,_output),daemon=True).start()
         try:

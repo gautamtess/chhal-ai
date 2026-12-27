@@ -221,14 +221,19 @@ function sourceInput(t){
 function message(m,p){
  if(m.role==='user') return '<div class="question pre">'+h(m.content)+'</div>'
  const mode={social:'Casual conversation',grounded:'Source-based',interpretation:'Interpretation',unknown:'Limited evidence',excerpt:'Source excerpt'}[m.mode]||'AI simulation'
- return `<div class="answer">${portrait(p)}<div class="fill"><small>${mode}</small><div class="pre">${h(m.content)}</div>
+ const timing=Number.isFinite(m.seconds)?' · '+(m.calls?(m.provider==='groq'?'Groq':'Qwen'):'No model call')+' · '+(m.seconds<0.01?'&lt;0.01':m.seconds.toFixed(2))+'s':''
+ return `<div class="answer">${portrait(p)}<div class="fill"><small>${mode}${timing}</small><div class="pre">${h(m.content)}</div>
  ${m.citations?.length?`<details><summary>Sources (${m.citations.length})</summary>${m.citations.map(c=>'<p>'+h(c)+'</p>').join('')}</details>`:''}</div></div>`
 }
 function conversation(c){
  const p=profile(c.profile), ok=canSend(p)
+ const cloud=c.messages.at(-1)?.provider==='groq'
+ const picker=c.messages.length?`<small>${cloud?'Groq · GPT-OSS 20B':'Local · Qwen'} · Start a new chat to switch</small>`:
+ `<label class="line">Model <select id="provider" aria-label="Chat model"><option value="local">Local · Qwen</option><option value="groq" ${state.groqReady?'':'disabled'}>Groq · GPT-OSS 20B${state.groqReady?'':' (key required)'}</option></select></label>`
  return `<div class="conversation"><div class="line top">${portrait(p||c)}<div class="fill"><h1 class="clip">${h(c.name)}</h1><small>AI simulation</small></div>
  ${p&&!p.deleted?btn('View profile','nav',p.id,'','quiet','profile'):''}
  ${ok?tool('New chat','newChat',p.id,'plus'):''}${tool('Delete chat','deleteChat',c.id,'deleted')}</div>
+ ${ok&&p.sample?`<div class="provider">${picker}<small id="cloudNote" ${cloud?'':'hidden'}>Sending a message shares your prompt, selected chat context and relevant sample passages with Groq. Avoid personal details.</small></div>`:''}
  <div id="log" role="log"><div class="transcript">${c.messages.length?c.messages.map(m=>message(m,p)).join(''):
  `<div class="welcome">${portrait(p||c,'avatar preview')}<h2>Chat with ${h(c.name)}</h2><p>Say hello or ask a question. Factual answers draw on this profile’s sources.</p>
  ${ok?(p.questions||[]).map(q=>btn(q,'question',0,'chats','',q)).join(''):''}</div>`}</div></div>
@@ -262,7 +267,7 @@ async function task(action,node,fn){
  const started=Date.now()
  const timer=action==='send'?setInterval(()=>{
    const pending=$('#provisional .thinking')
-   if(pending)pending.textContent='Composing locally · '+ Math.floor((Date.now()-started)/1000)+'s elapsed. CPU replies can take a few minutes.'
+   if(pending)pending.textContent=(node.dataset.cloud==='true'?'Waiting for Groq':'Composing locally')+' · '+ Math.floor((Date.now()-started)/1000)+'s elapsed'
  },1000):null
  try{await fn()}
  catch(e){
@@ -279,6 +284,7 @@ async function task(action,node,fn){
    }
  } finally {
    clearInterval(timer)
+   if(action==='send'&&$('#provider'))$('#provider').disabled=false
    if(button){button.disabled=false;button.innerHTML=original}
    working=false
  }
@@ -368,6 +374,10 @@ document.addEventListener('submit',ev=>{
    }else if(action==='send'){
      fields.id=id;fields.content=fields.content.trim()
      if(!fields.content)throw Error('Enter a message.')
+     fields.provider=$('#provider')?.value||chat(id).messages.at(-1)?.provider||'local'
+     fields.cloudConsent=fields.provider==='groq'
+     form.dataset.cloud=String(fields.cloudConsent)
+     if($('#provider'))$('#provider').disabled=true
      $('#message').readOnly=true
      $('#message').dataset.draft=fields.content
      $('#message').value=''
@@ -424,6 +434,7 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('change',async e=>{
  const f=e.target
+ if(f.id==='provider')$('#cloudNote').hidden=f.value!=='groq'
  if(f.name==='format')$('#source-input').innerHTML=sourceInput(f.value)
  if(f.name==='visibility')$('#visibility').textContent=visibilityHint(f.value)
  if(f.name==='file'&&f.files[0])f.form.elements.namedItem('name').value=f.files[0].name

@@ -213,6 +213,28 @@ class HTTPTests(unittest.TestCase):
         self.b('send',401,id=cid,content='Where?')
         self.assertEqual(self.b('login',**self.b.credentials)['chats'][0]['messages'],[])
 
+    def test_cloud_consent_threads_and_private_profiles(self):
+        pid=self.create()
+        with patch.object(server,'SAMPLES',server.ROOT/'samples'):
+            server.init()
+        sample=next(p for p in self.a('state')['profiles'] if p['sample'])
+        private=self.a('newChat',id=pid)['chats'][-1]['id']
+        cid=self.a('newChat',id=sample['id'])['chats'][-1]['id']
+        opts=dict(provider='groq',content='Hello',cloudConsent=True)
+        self.a('send',403,id=private,**opts)
+        self.a('send',400,id=cid,provider='groq',content='Hello')
+        with patch.object(server.model,'groq_key',return_value=''):
+            self.a('send',400,id=cid,**opts)
+        self.spy.reply.assert_not_called()
+        with patch.object(server.model,'groq_key',return_value='test-token'):
+            state=self.a('send',id=cid,**opts)
+            self.assertNotIn('test-token',json.dumps(state))
+            self.assertEqual(state['chats'][-1]['messages'][-1]['provider'],'groq')
+            self.a('send',400,id=cid,content='Hello')
+            fresh=self.a('newChat',id=sample['id'])['chats'][-1]['id']
+            self.a('send',id=fresh,content='Hello')
+            self.a('send',400,id=fresh,**opts)
+
     def test_read_only_samples(self):
         with patch.object(server,'SAMPLES',server.ROOT/'samples'):
             server.init()

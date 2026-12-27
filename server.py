@@ -8,6 +8,7 @@ import re
 import secrets
 import sqlite3
 import time
+import model
 from contextlib import closing
 from http.cookies import SimpleCookie, CookieError
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -242,6 +243,7 @@ class Request:
         out = dict(email=self.email,profiles=[],chats=[])
         if not self.email:
             return out
+        out['groqReady']=bool(model.groq_key())
         for p in self.sql('select * from profiles order by id'):
             pid = p['id']
             owner = p['owner']==self.email
@@ -251,7 +253,7 @@ class Request:
             permissions = self.sql('select * from permissions where profile=?',(pid,)).fetchall() if owner else []
             visible = access and (owner or p['share'])
             out['profiles'].append(dict(
-                id=pid,name=p['name'],display=p['display'],description=p['description'],
+                id=pid,name=p['name'],display=p['display'],description=p['description'],sample=p['owner'] is None,
                 picture=p['picture'],style=p['style'] if owner else '',created=p['created'],updated=p['updated'],
                 visibility=p['visibility'],deleted=p['deleted'],owner=owner,ready=bool(p['ready']),
                 access=access,shareSources=bool(p['share']),questions=json.loads(p['questions']),
@@ -312,9 +314,20 @@ class Request:
         check(self.allowed(p),'Access denied.',403)
         check(p['ready'],'Insufficient knowledge for chat.')
         history = json.loads(c['messages'])
+        provider=d.get('provider','local')
+        check(provider in ('local','groq'),'Unknown provider.')
+        if history:
+            check(provider==history[-1].get('provider','local'),'Start a new chat to change providers.')
+        if provider=='groq':
+            check(p['owner'] is None and p['visibility']=='public','Groq is limited to built-in samples.',403)
+            check(d.get('cloudConsent') is True,'Confirm sending this sample conversation to Groq.')
+            check(model.groq_key(),'Configure GROQ_API_KEY in .env first.')
+        started=time.perf_counter()
         material=[] if social(question,p['display']) else sources(self.db,p['id'])
-        answer = self.slow(p,engine.reply,p['display'],p['style'],material,history,question)
-        msg = dict(role='assistant',content=answer['content'],citations=answer.get('citations',[]))
+        with model.provider(provider) as stats:
+            answer = self.slow(p,engine.reply,p['display'],p['style'],material,history,question)
+        msg = dict(role='assistant',content=answer['content'],citations=answer.get('citations',[]),
+                   provider=provider,calls=stats['calls'],seconds=round(time.perf_counter()-started,3))
         if answer.get('mode'):
             msg['mode'] = answer['mode']
         history.extend([dict(role='user',content=question,citations=[]),msg])

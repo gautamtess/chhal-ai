@@ -51,3 +51,20 @@ Try “Hi How are you?”, “Thank you!” and then “Hi, where were you born?
 The English intent rules in intents.py recognize common greetings, check-ins, reactions, thanks and farewells, including simple combinations. An unmatched message follows the knowledge path. The classifier is deliberately narrow and may miss slang or longer messages. Sentiment, novel expressions and nuanced personality differences are not reliably inferred. Small talk uses style keywords and a short prompt, with checks for obvious invented facts, quotations and exact repeats. It is still generative and can make mistakes.
 
 To repeat the live HTTP checks using an isolated database, run python -X utf8 evaluate_social.py runtime/social-new.jsonl. Use a new filename. Inspect the actual content for naturalness as well as the automated routing checks.
+
+## Optional Groq prototype comparison
+
+Local Qwen remains the default. Only new chats with the three built-in public samples offer Groq. A thread keeps its original provider. Existing local conversations and user-created profiles cannot switch to cloud inference. Style suggestions remain local. Select Groq before sending the first message. The server sends that prompt, style cues, relevant excerpts and selected same-thread context to Groq over HTTPS. Avoid personal information. The authorization credential remains server-side. Any signed-in user of this local instance can consume that key’s quota for sample conversations.
+
+1. Use only an organization on the [Groq Free plan](https://console.groq.com/docs/rate-limits). The app cannot verify billing status from a key. No automatic model substitution, paid upgrade or fallback.
+2. Create a [Groq API key](https://console.groq.com/keys). Run Configure-Groq.cmd and paste the key at the hidden prompt. It is stored in plaintext in the Git-ignored .env file. Keep it private and exclude it from shared copies. If .env exists, edit its GROQ_API_KEY line instead. A server environment variable of the same name takes precedence. The key is rechecked when loading state and when sending. Refresh the page after configuration.
+3. Open a sample, choose New chat, then select Groq in the Model list. Replies show the route and server time. Guarded responses with no inference are labeled separately. Rate limits, invalid credentials and connection errors surface in the UI.
+4. Run Compare-Groq.cmd for a fresh sample-only evaluation against the recorded local baseline. Raw results and Markdown output go to runtime. The runner spaces Groq calls and uses an isolated temporary SQLite database. It never reads personal chats or uploaded documents.
+
+~~~powershell
+python -X utf8 compare_providers.py local runtime/local-run.jsonl
+python -X utf8 compare_providers.py groq runtime/groq-run.jsonl
+python -X utf8 provider_report.py runtime/local-run.jsonl runtime/paired.md --groq runtime/groq-run.jsonl
+~~~
+
+Use new result names for each run. The [Groq chat endpoint](https://console.groq.com/docs/reasoning) uses openai/gpt-oss-20b with low reasoning effort, no reasoning output and temperature zero. Completion allowance includes extra capacity for internal reasoning. Same application prompts and retrieval checks apply to both providers. This compares two end-to-end configurations, so model capability, hardware and network all affect results.

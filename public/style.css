@@ -198,3 +198,8 @@ summary{color:var(--green);cursor:pointer}
  .heading{gap:12px}
 }
 [hidden]{display:none!important}
+.provider{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:center}
+.provider label{font-size:13px;color:#315b52}
+.provider select{padding:6px 10px;width:auto;max-width:68vw;font-size:14px}
+.provider small{max-width:640px;text-align:center}
+.provider [hidden]{display:none}

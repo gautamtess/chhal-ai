@@ -56,3 +56,16 @@ Verified the live browser answer and expanded source citation. Twain’s focused
 - Confirmed the interrupted session saved Twain’s focused test. Updated gratitude instructions and ran all nine live social checks through HTTP. All passed automated checks. Reviewed the text, corrected a self-name error, then replayed the nine outputs. See docs/Evaluation.md and docs/social-final.jsonl.
 - Latest tests passed · 31 Python, 5 JavaScript. Verified the loopback service after reloading the final revision. No change to account storage or provider.
 - Remaining limits · English pattern coverage, 35–78 seconds per social reply on this host, inconsistent naturalness. Keep Groq deferred. Await feedback, no production work authorized.
+
+## December 27 · Groq comparison pending credentials
+
+- Prototype only. Integrated opt-in Groq GPT-OSS 20B in new built-in sample chats, local by default. Existing threads cannot switch providers. No user-created content sent. Model times and guard-only replies labeled.
+- Verification · 37 Python and 5 JS checks passed plus two paired-report tests. Groq transport verified with mocks only. Unauthenticated endpoint returned 401. No key in environment or project .env. No authenticated Groq generation or measured cloud result yet.
+- Local baseline · 12/12 checks passed, 9 generated turns and 3 policy refusals. See docs/Provider-baseline.md and docs/local-comparison.jsonl. Twain’s factual reply required two calls.
+- Next · Once the user configures a Groq Free plan key with Configure-Groq.cmd or .env, run Compare-Groq.cmd or the documented commands. Inspect the actual replies and paired timings, then report back. Keep production paused.
+
+## December 27 · Groq comparison complete
+
+- Key detected. Ran the paired test with Groq GPT-OSS 20B on sample profiles against the saved Qwen baseline. The earlier credential blocker is resolved. No user profiles or private chats used.
+- See docs/Provider-comparison.md and docs/groq-comparison.jsonl. Medians across nine model-backed turns were 0.687 s versus 50.828 s. Both passed 12/12 application checks, but two Groq factual replies required source excerpts. Separate diagnostic replays confirmed the need for grounding checks.
+- No provider default change or production work. Await user feedback.
