@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+<title>Ink, steel and paper</title>
+<defs>
+<linearGradient id="sky" x2="1" y2="1"><stop stop-color="#444160"/><stop offset="1" stop-color="#261d35"/></linearGradient>
+<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ed8072"/><stop offset="1" stop-color="#ed8072" stop-opacity=".1"/></linearGradient>
+<pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.1" fill="#fff6d5"/></pattern>
+</defs>
+<rect width="640" height="480" fill="url(#sky)"/>
+<circle cx="320" cy="240" r="180" fill="url(#sun)"/>
+<g fill="none" stroke="#ffe8b6" stroke-opacity=".46">
+<circle cx="320" cy="240" r="195"/><circle cx="320" cy="240" r="203" stroke-dasharray="1 8" stroke-width="4"/>
+<ellipse cx="320" cy="240" rx="375" ry="148" transform="rotate(-26 320 240)"/>
+<ellipse cx="320" cy="240" rx="382" ry="141" transform="rotate(-27 320 240)"/>
+</g>
+<rect width="640" height="480" fill="url(#dots)" opacity=".105"/>
+<g fill="#fff1c0">
+<path transform="translate(75 145) scale(9)" d="M0-1Q.07-.07 1 0Q.07.07 0 1Q-.07.07-1 0Q-.07-.07 0-1Z"/>
+<path transform="translate(152 83) scale(14)" d="M0-1Q.07-.07 1 0Q.07.07 0 1Q-.07.07-1 0Q-.07-.07 0-1Z"/>
+<path transform="translate(110 339) scale(12)" d="M0-1Q.07-.07 1 0Q.07.07 0 1Q-.07.07-1 0Q-.07-.07 0-1Z"/>
+<path transform="translate(553 152) scale(17)" d="M0-1Q.07-.07 1 0Q.07.07 0 1Q-.07.07-1 0Q-.07-.07 0-1Z"/>
+<path transform="translate(480 401) scale(10)" d="M0-1Q.07-.07 1 0Q.07.07 0 1Q-.07.07-1 0Q-.07-.07 0-1Z"/>
+<path transform="translate(534 310) scale(8)" d="M0-1Q.07-.07 1 0Q.07.07 0 1Q-.07.07-1 0Q-.07-.07 0-1Z"/>
+<path transform="translate(443 75) scale(8)" d="M0-1Q.07-.07 1 0Q.07.07 0 1Q-.07.07-1 0Q-.07-.07 0-1Z"/>
+<path transform="translate(204 388) scale(7)" d="M0-1Q.07-.07 1 0Q.07.07 0 1Q-.07.07-1 0Q-.07-.07 0-1Z"/>
+</g>
+<g transform="translate(320 240) rotate(-13)" fill="#fff3d7" stroke="#201e2d" stroke-width="5">
+<rect x="-137" y="-131" width="247" height="269" fill="#c6b1a6"/>
+<rect x="-126" y="-149" width="248" height="275"/>
+<rect x="-106" y="-124" width="207" height="99" fill="#493e57"/>
+<circle cy="-75" r="34" fill="#f38f7f" stroke="none"/>
+<path d="m-106-50 44-24 21 12 68-43 14 16 60 27v37h-207Z" fill="#f7e1bf"/>
+<path d="M-106-10h80l-41 115h-39ZM-11-10h112v115H-52Z" fill="#282235"/>
+<path d="M-93 11l12 52 4-24 4 11 10-42-20 4ZM0 23h81M0 43h81M0 63h81" stroke="#f5c4a2" fill="#f5c4a2"/>
+</g>
+<path d="M144 367q92 26 172-10l50-18q-149 88-222 28" fill="#181422"/>
+<g transform="translate(357 344) rotate(26)" stroke="#171524" stroke-width="6" stroke-linejoin="round">
+<path d="M0-285q34-9 33 19L19-96h-38l-14-170q-1-19 33-19Z" fill="#252335"/>
+<path d="M-18-255l9 120" stroke="#f97368"/>
+<path d="M-22-99h44l7 45Q10-34 0 0q-10-34-29-54Z" fill="#fff0ca"/>
+<circle cy="-57" r="7" fill="#191827"/>
+<path d="M0-53V0" stroke-width="3"/>
+<path d="M-26-114h52v23h-52Z" fill="#f8a571"/>
+</g>
+<g fill="#201e2d"><circle cx="411" cy="342" r="12"/><circle cx="441" cy="351" r="6"/><circle cx="371" cy="366" r="5"/></g>
+</svg>

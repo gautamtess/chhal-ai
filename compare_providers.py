@@ -18,7 +18,7 @@ def run(provider,out):
     if provider=='groq' and not model.groq_key():
         raise SystemExit('Missing GROQ_API_KEY. Use a Free plan key in .env.')
     failures=0
-    with tempfile.TemporaryDirectory() as tmp, patch.object(server,'DATA',Path(tmp)), server.LocalServer(('127.0.0.1',0),server.Handler) as http:
+    with tempfile.TemporaryDirectory() as tmp, patch.object(server,'DATA',Path(tmp)),patch.object(server,'SAMPLES',server.ROOT/'docs'/'legacy-samples'), server.LocalServer(('127.0.0.1',0),server.Handler) as http:
         server.init()
         threading.Thread(target=http.serve_forever,daemon=True).start()
         try:

@@ -16,7 +16,7 @@ class IntentTests(unittest.TestCase):
             cls.people.append((p,docs))
 
     def test_social_without_retrieval(self):
-        self.assertEqual(len(self.people),3)
+        self.assertEqual(len(self.people),4)
         with patch('engine.select',side_effect=AssertionError('retrieved for small talk')):
             for p,docs in self.people:
                 for q in ['Hi How are you?', 'Hey there! How are you doing today?', 'Hi '+p['display']+'!',

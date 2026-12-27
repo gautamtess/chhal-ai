@@ -56,6 +56,8 @@ def select(name,sources,history,q):
         query += ' '+previous[-1]
     keys = set(terms(query)) - COMMON
     hits = retrieve(query,docs)
+    if keys:
+        hits=[h for h in hits if keys.intersection(terms(h['text']))]
     if not hits or hits[0]['score']<.26:
         for group in LINKS:
             if keys.intersection(terms(group)):
@@ -136,9 +138,9 @@ def social_output(answer,previous='',question='',name=''):
 
 def small_talk(name,style,history,q):
     # Style cues only. No source text, factual answers or owner instructions.
-    tones = re.findall(r'\b(?:quiet|precision|modest|patient|measured|solemn|charitable|humble|dry humor|wry|river imagery|playful|friendly|blunt|formal|warm|witty|cheerful|kind|sarcastic|gentle|curious)\b',style.lower())
+    tones = re.findall(r'\b(?:direct|spare|demanding|reflective|impatient|irreverent|principled|quiet|precision|modest|patient|measured|solemn|charitable|humble|dry humor|wry|river imagery|playful|friendly|blunt|formal|warm|witty|cheerful|kind|sarcastic|gentle|curious)\b',style.lower())
     tone=', '.join(tones[:3]) or 'friendly'
-    system=f'You are {clean(name)[:50]}. Tone: {tone}. Reply naturally in one short sentence. No facts or backstory.'
+    system=f'You are {clean(name)[:50]}. Tone: {tone}. Reply in English naturally in one short sentence. No facts or backstory.'
     previous=history[-1] if history else {}
     context=previous.get('content','') if previous.get('mode')=='social' else ''
     prompt=q
@@ -152,7 +154,7 @@ def small_talk(name,style,history,q):
         elif 'solemn' in tones or 'measured' in tones:
             prompt+='\nGreet me as a friend with a dignified wish for my wellbeing.'
         elif 'wry' in tones or 'dry humor' in tones:
-            prompt+='\nDescribe your mood with a playful river metaphor.'
+            prompt+='\nReply with dry wit in your own conversational style.'
     for request in (prompt,'Respond warmly without repeating the message: '+q):
         answer=social_output(model.generate(system,request,36),context,q,name)
         if answer:
@@ -205,4 +207,3 @@ def reply(name,style,sources,history,question):
     elif advice:
         generated='My interpretation: '+generated
     return dict(content=generated,citations=[f"{h['title']} · passage {h['part']}" for h in hits],mode=mode)
-

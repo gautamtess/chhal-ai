@@ -44,6 +44,16 @@ class TransportTests(unittest.TestCase):
             self.assertIsNone(model._request.get())
         self.response.read.assert_not_called()
 
+    def test_model_selection(self):
+        for key,model_id in model.GROQ_MODELS.items():
+            with model.provider(key):
+                model.generate('Style','Hi')
+            payload=json.loads(self.client.request.call_args.args[2])
+            self.assertEqual(payload['model'],model_id)
+            self.assertEqual('reasoning_effort' in payload,key!='groqAllam')
+        with self.assertRaises(ValueError), model.provider('arbitrary'):
+            self.fail('unlisted model accepted')
+
     def test_missing_key(self):
         self.key.return_value=''
         with self.assertRaises(RuntimeError):

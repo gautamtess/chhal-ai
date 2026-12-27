@@ -235,12 +235,26 @@ class HTTPTests(unittest.TestCase):
             self.a('send',id=fresh,content='Hello')
             self.a('send',400,id=fresh,**opts)
 
+    def test_roster_replacement(self):
+        with patch.object(server,'SAMPLES',server.ROOT/'docs'/'legacy-samples'):
+            server.init()
+        p=self.a('state')['profiles'][0]
+        c=self.a('newChat',id=p['id'])['chats'][0]
+        self.a('send',id=c['id'],content='Hello')
+        with patch.object(server,'SAMPLES',server.ROOT/'samples'):
+            server.init()
+        state=self.a('state')
+        self.assertEqual({p['name'] for p in state['profiles']},{'jobs','rick','kishimoto','gandhi'})
+        self.assertIsNone(state['chats'][0]['profile'])
+        self.assertEqual(state['chats'][0]['messages'][0]['content'],'Hello')
+        self.a('send',403,id=c['id'],content='Hello')
+
     def test_read_only_samples(self):
         with patch.object(server,'SAMPLES',server.ROOT/'samples'):
             server.init()
             server.init()
         profiles = self.a('state')['profiles']
-        self.assertEqual(len(profiles),3)
+        self.assertEqual(len(profiles),4)
         for p in profiles:
             self.assertTrue(p['ready'] and p['sources'] and p['access'])
             self.assertFalse(p['owner'])

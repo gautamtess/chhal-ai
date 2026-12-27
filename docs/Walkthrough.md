@@ -3,7 +3,7 @@
 ## First conversation
 
 1. With the server running, open [Chhal AI](http://127.0.0.1:8765) in a desktop browser. Choose **Create account**. Use a test email address and a unique test password of at least eight characters. This local prototype does not verify email ownership.
-2. On **Discover**, choose Marie Curie, Abraham Lincoln or Mark Twain and choose **New chat**. Select a suggested question, edit it if you like, and press Enter or the up arrow to send. Shift+Enter inserts a new line.
+2. On **Discover**, choose Steve Jobs, Rick Sanchez, Masashi Kishimoto or Mohandas Karamchand Gandhi and choose **New chat**. Choose Local Qwen or a Groq model. For Groq, confirm sharing the prompt and relevant sample context. Select a suggested question, edit it if you like, and press Enter or the up arrow to send. Shift+Enter inserts a new line.
 3. Open **Sources** beneath a supported answer to inspect passage references. Follow up about the same topic. Then ask for an unsupported personal detail, such as a private phone number, and check that the simulation declines to invent an answer.
 4. Use **+** in the conversation header to start an independent thread. Reopen the earlier conversation from **Chats**. The trash icon deletes just the selected conversation after confirmation. Chat deletion is permanent.
 

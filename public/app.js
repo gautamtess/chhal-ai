@@ -65,13 +65,13 @@ function signIn(){
     </form>
     ${auth==='login'?`<div class="center">New to Chhal AI? ${btn('Create account','auth',0,'','link','signup')}</div>${btn('Restore deleted account','auth',0,'','quiet','recover')}`:btn('Back to sign in','auth',0,'back','link center','login')}
    </div>
-   <small class="line">${icon('lock')} Your account and chats stay on this device.</small>
+   <small class="line">${icon('lock')} Chats are saved locally. Cloud models are optional.</small>
   </section>
   <section class="story"><div class="orbit" aria-hidden="true">
-   <img src="/portraits/lincoln.jpg" alt=""><img src="/portraits/curie.jpg" alt=""><img src="/portraits/twain.jpg" alt="">
+   <img src="/portraits/jobs.svg" alt=""><img src="/portraits/rick.svg" alt=""><img src="/portraits/kishimoto.svg" alt=""><img src="/portraits/gandhi.svg" alt="">
    <span>✦</span><span>✦</span></div>
-   <div><h2>A conversation<br><i>across time.</i></h2>
-   <p>Explore AI simulations shaped by the letters, discoveries and stories people left behind.</p></div>
+   <div><h2>A conversation<br><i>across worlds.</i></h2>
+   <p>Explore AI simulations inspired by the voices of inventors, artists, leaders and fictional minds.</p></div>
   </section>
  </main>`
 }
@@ -218,22 +218,33 @@ function sourceInput(t){
  text:'<label>Knowledge text<textarea name="text" required rows="6" maxlength="1000000"></textarea></label>',
  url:'<label>Public URL<input name="url" type="url" required maxlength="2048" placeholder="https://…"><small>HTTPS only · HTML pages and plain text</small></label>'}[t]
 }
+const models={
+ local:'Local · Qwen',
+ groq:'Groq · GPT-OSS 20B',
+ groq120:'Groq · GPT-OSS 120B',
+ groqQwen:'Groq · Qwen 3.8 27B',
+ groqAllam:'Groq · ALLaM 2 7B'
+}
 function message(m,p){
  if(m.role==='user') return '<div class="question pre">'+h(m.content)+'</div>'
  const mode={social:'Casual conversation',grounded:'Source-based',interpretation:'Interpretation',unknown:'Limited evidence',excerpt:'Source excerpt'}[m.mode]||'AI simulation'
- const timing=Number.isFinite(m.seconds)?' · '+(m.calls?(m.provider==='groq'?'Groq':'Qwen'):'No model call')+' · '+(m.seconds<0.01?'&lt;0.01':m.seconds.toFixed(2))+'s':''
+ const timing=Number.isFinite(m.seconds)?' · '+(m.calls?h(models[m.provider]||models.local):'No model call')+' · '+(m.seconds<0.01?'&lt;0.01':m.seconds.toFixed(2))+'s':''
  return `<div class="answer">${portrait(p)}<div class="fill"><small>${mode}${timing}</small><div class="pre">${h(m.content)}</div>
  ${m.citations?.length?`<details><summary>Sources (${m.citations.length})</summary>${m.citations.map(c=>'<p>'+h(c)+'</p>').join('')}</details>`:''}</div></div>`
 }
 function conversation(c){
  const p=profile(c.profile), ok=canSend(p)
- const cloud=c.messages.at(-1)?.provider==='groq'
- const picker=c.messages.length?`<small>${cloud?'Groq · GPT-OSS 20B':'Local · Qwen'} · Start a new chat to switch</small>`:
- `<label class="line">Model <select id="provider" aria-label="Chat model"><option value="local">Local · Qwen</option><option value="groq" ${state.groqReady?'':'disabled'}>Groq · GPT-OSS 20B${state.groqReady?'':' (key required)'}</option></select></label>`
+ const provider=c.messages.at(-1)?.provider||'local'
+ const cloud=provider!=='local'
+ const picker=c.messages.length?`<small>${h(models[provider])} · Start a new chat to switch</small>`:
+ `<label class="line">Model <select id="provider" aria-label="Chat model">${Object.entries(models).map(([key,label])=>{
+   const disabled=key!=='local'&&!state.groqReady
+   return `<option value="${key}" ${disabled?'disabled':''}>${h(label)}${disabled?' (key required)':''}</option>`
+ }).join('')}</select></label>`
  return `<div class="conversation"><div class="line top">${portrait(p||c)}<div class="fill"><h1 class="clip">${h(c.name)}</h1><small>AI simulation</small></div>
  ${p&&!p.deleted?btn('View profile','nav',p.id,'','quiet','profile'):''}
  ${ok?tool('New chat','newChat',p.id,'plus'):''}${tool('Delete chat','deleteChat',c.id,'deleted')}</div>
- ${ok&&p.sample?`<div class="provider">${picker}<small id="cloudNote" ${cloud?'':'hidden'}>Sending a message shares your prompt, selected chat context and relevant sample passages with Groq. Avoid personal details.</small></div>`:''}
+ ${ok&&p.sample?`<div class="provider">${picker}<label class="check" id="cloudNote" ${cloud?'':'hidden'}><input type="checkbox" id="consent" ${cloud?'checked':''}>I agree to share prompts, selected chat context and relevant sample passages with Groq for this chat. Avoid personal details.</label></div>`:''}
  <div id="log" role="log"><div class="transcript">${c.messages.length?c.messages.map(m=>message(m,p)).join(''):
  `<div class="welcome">${portrait(p||c,'avatar preview')}<h2>Chat with ${h(c.name)}</h2><p>Say hello or ask a question. Factual answers draw on this profile’s sources.</p>
  ${ok?(p.questions||[]).map(q=>btn(q,'question',0,'chats','',q)).join(''):''}</div>`}</div></div>
@@ -375,7 +386,8 @@ document.addEventListener('submit',ev=>{
      fields.id=id;fields.content=fields.content.trim()
      if(!fields.content)throw Error('Enter a message.')
      fields.provider=$('#provider')?.value||chat(id).messages.at(-1)?.provider||'local'
-     fields.cloudConsent=fields.provider==='groq'
+     fields.cloudConsent=fields.provider!=='local'&&$('#consent')?.checked===true
+     if(fields.provider!=='local'&&!fields.cloudConsent)throw Error('Confirm sharing this chat with Groq first.')
      form.dataset.cloud=String(fields.cloudConsent)
      if($('#provider'))$('#provider').disabled=true
      $('#message').readOnly=true
@@ -434,7 +446,10 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('change',async e=>{
  const f=e.target
- if(f.id==='provider')$('#cloudNote').hidden=f.value!=='groq'
+ if(f.id==='provider'){
+   $('#cloudNote').hidden=f.value==='local'
+   $('#consent').checked=false
+ }
  if(f.name==='format')$('#source-input').innerHTML=sourceInput(f.value)
  if(f.name==='visibility')$('#visibility').textContent=visibilityHint(f.value)
  if(f.name==='file'&&f.files[0])f.form.elements.namedItem('name').value=f.files[0].name

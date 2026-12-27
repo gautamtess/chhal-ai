@@ -1,10 +1,12 @@
+Current roster and factual references are in [New sample sources](NEW-SOURCES.md). Curie, Lincoln and Twain below are historical evaluation fixtures only.
+
 # Knowledge and sample provenance
 
 ## Local setup
 
 From the project root, with Python on PATH, run `python -m pip install --only-binary=:all: --target vendor pypdf==7.4.2`. [pypdf](https://pypi.org/project/pypdf/) is BSD-3-Clause. The remaining extractors use Python's standard library. Run `python -m unittest discover -s tests -p test_knowledge.py -v` to test a generated PDF, a DOCX body, TXT, Markdown, simulated network responses, rejection cases, retrieval and sample prompts. No model download is needed for these tests.
 
-Starting the server seeds the three public samples from `samples/*.json` on a fresh database. Restarts skip existing profiles. For an independent seed run, select a new empty CHHAL_DATA directory outside public/ before starting the server. No Internet connection is required to seed profiles or view portraits. Never put private documents into sample fixtures.
+Starting the server seeds the four public samples from `samples/*.json` on a fresh database. Restarts skip existing profiles. For an independent seed run, select a new empty CHHAL_DATA directory outside public/ before starting the server. No Internet connection is required to seed profiles or view portraits. Never put private documents into sample fixtures.
 
 ## Source handling
 
@@ -31,9 +33,9 @@ The fixtures contain original first-person dramatizations based on public-domain
 | Abraham Lincoln | [Gettysburg Address, 1863](https://www.nps.gov/liho/learn/historyculture/gettysburgaddress.htm), [Emancipation Proclamation, 1863](https://www.archives.gov/exhibits/featured-documents/emancipation-proclamation/transcript.html), [Second Inaugural Address, 1865](https://www.nps.gov/linc/learn/historyculture/lincoln-second-inaugural.htm) | [Alexander Gardner, 1863](https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_O-77_matte_collodion_print.jpg) |
 | Mark Twain | [Life on the Mississippi, 1883](https://www.gutenberg.org/files/245/245-h/245-h.htm) | [A. F. Bradley, 1907, cropped](https://commons.wikimedia.org/wiki/File:Mark_Twain_by_AF_Bradley_%28cropped_2%29.jpg) |
 
-## Retrieval checks
+## Historical retrieval checks
 
-Each question in the three fixture files has a top-passage check in `tests/test_knowledge.py`. These tests check the retrieved evidence before generation. They do not measure AI response quality.
+Each question in the original three fixture files has a top-passage check in `tests/test_knowledge.py`. These tests check the retrieved evidence before generation. They do not measure AI response quality.
 
 | Question | Expected evidence |
 |---|---|

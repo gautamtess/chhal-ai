@@ -12,7 +12,7 @@ Never place the data directory under public/. For a local backup, stop the serve
 
 ## Data lifecycle
 
-The default database lives at `data/chhal.sqlite3`. On first launch the service applies `migrations/001.sql`. At each startup it loads missing read-only samples from `samples/*.json`. Each fixture name is reserved by a system-owned record. The service does not overwrite existing samples. Use a separate new data directory to evaluate revised fixtures.
+The default database lives at `data/chhal.sqlite3`. On first launch the service applies `migrations/001.sql`. At each startup it loads missing read-only samples from `samples/*.json`. Each fixture name is reserved by a system-owned record. The service retires the original system-owned Curie, Lincoln and Twain profiles when the full replacement roster is present. Their chat transcripts remain readable. It retains user-owned profiles and does not overwrite matching active samples. Use a separate new data directory to evaluate revised fixtures.
 
 - User addresses are case-folded. Email verification and password reset are deferred. Use test accounts with separate passwords. Session cookies are HTTP-only, SameSite Strict, scoped to /api/ and expire after seven days. Server records contain token digests, and passwords use salted scrypt with N=32768, r=8, p=3.
 - A transaction serializes writes, validates ownership and checks access. Explicit grants survive visibility changes. Only private-visible profiles accept requests. Switching out of that mode clears pending requests. A hidden handle can make an availability check return unavailable without exposing the profile.

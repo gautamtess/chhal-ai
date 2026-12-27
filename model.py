@@ -13,6 +13,8 @@ from threading import Thread, Lock
 _worker = None
 _mutex = Lock()
 GROQ_MODEL = 'openai/gpt-oss-20b'
+GROQ_MODELS = {'groq':GROQ_MODEL,'groq120':'openai/gpt-oss-120b',
+               'groqQwen':'qwen/qwen3.8-27b','groqAllam':'allam-2-7b'}
 _request = ContextVar('inference', default=None)
 
 def groq_key():
@@ -30,7 +32,7 @@ def groq_key():
 
 @contextmanager
 def provider(name):
-    if name not in ('local','groq'):
+    if name!='local' and name not in GROQ_MODELS:
         raise ValueError('Unknown provider')
     state={'provider':name,'calls':0}
     token=_request.set(state)
@@ -43,9 +45,12 @@ def _groq(system,prompt,tokens):
     key=groq_key()
     if not key or not key.isascii() or not key.isprintable() or ' ' in key:
         raise RuntimeError('Configure GROQ_API_KEY on this computer first.')
-    body=json.dumps(dict(model=GROQ_MODEL,temperature=0,reasoning_effort='low',
-        include_reasoning=False,max_completion_tokens=512+tokens,
-        messages=[dict(role='system',content=system),dict(role='user',content=prompt)]))
+    alias=_request.get()['provider']
+    payload=dict(model=GROQ_MODELS[alias],temperature=0,max_completion_tokens=512+tokens,
+        messages=[dict(role='system',content=system),dict(role='user',content=prompt)])
+    if alias!='groqAllam':
+        payload.update(reasoning_effort='low',include_reasoning=False)
+    body=json.dumps(payload)
     conn=http.client.HTTPSConnection('api.groq.com',timeout=30)
     try:
         conn.request('POST','/openai/v1/chat/completions',body,
@@ -84,7 +89,7 @@ def generate(system, prompt, tokens=75):
     state=_request.get()
     if state:
         state['calls']+=1
-        if state['provider']=='groq':
+        if state['provider'] in GROQ_MODELS:
             return _groq(system,prompt,tokens)
     with _mutex:
         if not _worker or _worker.poll() is not None:

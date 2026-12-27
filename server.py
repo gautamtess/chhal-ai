@@ -145,6 +145,9 @@ def init():
             db.executescript((ROOT/'migrations/001.sql').read_text(encoding='utf-8-sig'))
         db.execute('begin immediate')
         purge(db)
+        # Retire bundled fixtures only. ON DELETE SET NULL keeps private transcripts readable.
+        if all((SAMPLES/(key+'.json')).is_file() for key in ('jobs','gandhi','rick','kishimoto')):
+            db.execute("delete from profiles where owner is null and name in ('curie','lincoln','twain')")
         for path in sorted(SAMPLES.glob('*.json')):
             p = json.loads(path.read_text(encoding='utf-8-sig'))
             row = db.execute('select id,owner from profiles where name=?',(p['name'],)).fetchone()
@@ -315,10 +318,10 @@ class Request:
         check(p['ready'],'Insufficient knowledge for chat.')
         history = json.loads(c['messages'])
         provider=d.get('provider','local')
-        check(provider in ('local','groq'),'Unknown provider.')
+        check(isinstance(provider,str) and (provider=='local' or provider in model.GROQ_MODELS),'Unknown provider.')
         if history:
             check(provider==history[-1].get('provider','local'),'Start a new chat to change providers.')
-        if provider=='groq':
+        if provider in model.GROQ_MODELS:
             check(p['owner'] is None and p['visibility']=='public','Groq is limited to built-in samples.',403)
             check(d.get('cloudConsent') is True,'Confirm sending this sample conversation to Groq.')
             check(model.groq_key(),'Configure GROQ_API_KEY in .env first.')

@@ -31,12 +31,10 @@ def run(out):
             user.timeout=660
             profiles=user('signup',**user.credentials)['profiles']
             chats={p['display']:user('newChat',id=p['id'])['chats'][-1]['id'] for p in profiles}
-            assert len(chats)==3 and len(set(chats.values()))==3
+            assert len(chats)==4 and len(set(chats.values()))==4
             prior={}
             for q,mode in [('Hi How are you?','social'),('Thank you!','social'),('Hi, what is the price of Bitcoin today?','unknown')]:
                 for name,cid in chats.items():
-                    if '--twain' in sys.argv and (name!='Mark Twain' or q!='Hi How are you?'):
-                        continue
                     start=time.monotonic()
                     try:
                         state=user('send',id=cid,content=q)

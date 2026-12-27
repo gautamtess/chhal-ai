@@ -69,3 +69,10 @@ Verified the live browser answer and expanded source citation. Twain’s focused
 - Key detected. Ran the paired test with Groq GPT-OSS 20B on sample profiles against the saved Qwen baseline. The earlier credential blocker is resolved. No user profiles or private chats used.
 - See docs/Provider-comparison.md and docs/groq-comparison.jsonl. Medians across nine model-backed turns were 0.687 s versus 50.828 s. Both passed 12/12 application checks, but two Groq factual replies required source excerpts. Separate diagnostic replays confirmed the need for grounding checks.
 - No provider default change or production work. Await user feedback.
+
+## December 27 · Four-profile comparison completed
+
+- Replaced bundled profiles with Steve Jobs, Rick Sanchez, Masashi Kishimoto and Mohandas Karamchand Gandhi. Legacy sample material archived under docs/legacy-samples for reproducible historical evaluations. Existing chats remain readable. Verified two transcripts retained on this PC and all four new profiles ready.
+- Live Groq trial covered four models and 112 chat turns. 95/96 model-backed turns delivered a reply. All 16 unsupported controls declined locally. See docs/roster/Report.md for timings, subjective scoring and answer audit. Raw sample-only JSONL is stored alongside it.
+- Tests passed · 41 Python, 5 JavaScript. Verified local API and all four SVG URLs. Fixed an unrelated-topic false match on generic opinion wording during the run. This did not alter the running benchmark process.
+- Outstanding · Unsupported Pixar claims passed the evidence guard, several models substituted many excerpts, one Qwen reply was blocked, and ALLaM mixed languages. No model default changed. Prototype only. Await user review.

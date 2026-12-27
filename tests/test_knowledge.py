@@ -87,12 +87,13 @@ class TestKnowledge(unittest.TestCase):
         self.assertTrue(all(0<len(c)<=640 for c in k.chunks('x'*5000)))
 
     def test_sample_prompts(self):
-        expected={'lincoln':['cemetery','rebellion','widows'],
-                  'twain':['circus','landing','ripple'],
-                  'curie':['pitchblende','homeland','Warsaw']}
+        expected={'jobs':['typefaces','Wozniak','NeXT'],
+                  'rick':['Morty','Beth','therapy'],
+                  'kishimoto':['Okayama','Dragon Ball','1999'],
+                  'gandhi':['Sabarmati','April 6','truth']}
         for name,needles in expected.items():
             p=json.loads((ROOT/'samples'/f'{name}.json').read_text(encoding='utf-8'))
-            self.assertTrue((ROOT/'public'/p['picture'].lstrip('/')).read_bytes().startswith(b'\xff\xd8'))
+            self.assertIn('<svg',(ROOT/'public'/p['picture'].lstrip('/')).read_text(encoding='utf8'))
             self.assertTrue(k.ready(p['sources']))
             for q,needle in zip(p['questions'],needles,strict=True):
                 result=k.retrieve(q,p['sources'])[0]
