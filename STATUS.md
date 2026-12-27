@@ -50,3 +50,9 @@ Verified the live browser answer and expanded source citation. Twain’s focused
 - Decision · Retain Qwen for this change. Switching providers cannot fix a request that never reaches inference. No Groq credentials, cloud requests or new dependencies. Review model speed after stabilizing workflows.
 - Verification · 28 Python and 5 JavaScript checks passed. First live run correctly routed 9/9, but Curie and Lincoln repeated their greetings in response to thanks. Adjusted prompts and repeat detection. Focused rerun in progress.
 - Gate · Prototype iteration only. Production remains paused pending feedback and explicit approval.
+
+## December 27 · Social revision complete for review
+
+- Confirmed the interrupted session saved Twain’s focused test. Updated gratitude instructions and ran all nine live social checks through HTTP. All passed automated checks. Reviewed the text, corrected a self-name error, then replayed the nine outputs. See docs/Evaluation.md and docs/social-final.jsonl.
+- Latest tests passed · 31 Python, 5 JavaScript. Verified the loopback service after reloading the final revision. No change to account storage or provider.
+- Remaining limits · English pattern coverage, 35–78 seconds per social reply on this host, inconsistent naturalness. Keep Groq deferred. Await feedback, no production work authorized.

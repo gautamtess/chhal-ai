@@ -109,10 +109,16 @@ BIOGRAPHY = re.compile(
     r"i (?:was|went|lived|wrote|worked|grew|studied|invented|discovered|have been to)|"
     r"born|discovered|invented|yesterday|unknown|insufficient|evidence)\b")
 
-def social_output(answer,previous='',question=''):
+def social_output(answer,previous='',question='',name=''):
     """Keep complete social sentences only. Never add facts to repair a generation."""
     if UNSAFE.search(answer) or QUOTE.search(answer):
         return ''
+    # The profile's name is not the participant's name.
+    if name.strip():
+        labels=sorted({name.strip(),*name.split()},key=len,reverse=True)
+        alias='(?:'+'|'.join(map(re.escape,labels))+')'
+        answer=re.sub(r',\s*'+alias+r'(?=[.!?,])','',answer,flags=re.I)
+        answer=re.sub(r'^'+alias+r',\s*','',answer,flags=re.I)
     kept=[]
     for sentence in re.split(r'(?<=[.!?])\s+',answer.strip()):
         if not sentence or sentence[-1] not in '.!?' or BIOGRAPHY.search(sentence) or NUMBER.search(sentence):
@@ -137,7 +143,7 @@ def small_talk(name,style,history,q):
     context=previous.get('content','') if previous.get('mode')=='social' else ''
     prompt=q
     if re.fullmatch(r"(?i)[\s!.,]*(?:thanks|thank you|thx|many thanks)(?: so much| a lot)?[\s!.,]*",q):
-        prompt='I am thanking you. Acknowledge my gratitude politely in a few words.'
+        prompt='Thank you!\nRespond as the person receiving thanks. Reassure me that helping was your pleasure.'
     elif re.search(r"(?i)\b(and you|what about you|how about you|me too|likewise)\b",q) and context:
         prompt='Prior answer: '+context[:150]+'\nUser: '+q
     if re.search(r"(?i)\b(hi+|hello+|hey+|morning|evening|how are you)\b",q):
@@ -148,7 +154,7 @@ def small_talk(name,style,history,q):
         elif 'wry' in tones or 'dry humor' in tones:
             prompt+='\nDescribe your mood with a playful river metaphor.'
     for request in (prompt,'Respond warmly without repeating the message: '+q):
-        answer=social_output(model.generate(system,request,36),context,q)
+        answer=social_output(model.generate(system,request,36),context,q,name)
         if answer:
             return dict(content=answer,citations=[],mode='social')
     raise RuntimeError('Could not generate a safe casual reply. Please try again.')

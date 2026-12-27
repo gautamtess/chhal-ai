@@ -72,3 +72,8 @@ class IntentTests(unittest.TestCase):
             response=engine.reply('Speaker','friendly',[],[],'Hi How are you?')
             self.assertEqual(response['content'],'Doing well!')
             self.assertEqual(model.call_count,2)
+
+    def test_simulation_does_not_address_user_by_its_own_name(self):
+        self.assertEqual(engine.social_output('My pleasure, Marie!',name='Marie Curie'),'My pleasure!')
+        self.assertEqual(engine.social_output('Hello, Mark Twain!',name='Mark Twain'),'Hello!')
+        self.assertEqual(engine.social_output('Welcome, friend!',name='Abraham Lincoln'),'Welcome, friend!')
