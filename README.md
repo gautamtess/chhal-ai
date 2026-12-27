@@ -23,7 +23,7 @@ Test host used Python 3.15.2, Node.js 26.14 and Windows curl. Install Python 3.1
 
 Setup uses npm ci with the committed lockfile, a CPU-only native package and disabled install scripts, then pip into vendor and a checksum-verified model into runtime. To check the model again run python fetch_model.py. Copy only project source, dependency manifests, samples, docs, tests, migrations and public assets to another machine. Exclude runtime, vendor, data and any custom private directories. Source distribution does not include the model weights. Keep third-party notices when redistributing dependencies.
 
-On launch server.py initializes SQLite and imports the four sample files if absent. To independently initialize a new dataset, set CHHAL_DATA to a fresh directory outside public before launch, as in [the data guide](docs/backend.md). CHHAL_PORT changes the loopback port. CHHAL_MODEL can point to a local instruction-tuned GGUF supported by the runtime. Use an absolute path and repeat evaluation when changing models. The runtime requires a supported chat template. Offline operation after setup excludes URL import.
+On launch server.py initializes SQLite and synchronizes the four built-in profiles in place, preserving their chat histories. To independently initialize a new dataset, set CHHAL_DATA to a fresh directory outside public before launch, as in [the data guide](docs/backend.md). CHHAL_PORT changes the loopback port. CHHAL_MODEL can point to a local instruction-tuned GGUF supported by the runtime. Use an absolute path and repeat evaluation when changing models. The runtime requires a supported chat template. Offline operation after setup excludes URL import.
 
 ## Architecture and choices
 
@@ -46,7 +46,7 @@ Use a fresh results filename each time. The last two commands run live model eva
 
 ## Conversation routing
 
-Try “Hi How are you?”, “Thank you!” and then “Hi, where were you born?” with Masashi Kishimoto. The first two turns use local generation without source retrieval. A greeting attached to a question leaves the evidence requirement in place. A social interlude does not become the topic of a later factual follow-up.
+Try “Hi How are you?”, “Thank you!” and then “Hi, where were you born?” with Masashi Kishimoto. The first two turns use the selected model without source retrieval. A greeting attached to a question leaves the evidence requirement in place. A social interlude does not become the topic of a later factual follow-up.
 
 The English intent rules in intents.py recognize common greetings, check-ins, reactions, thanks and farewells, including simple combinations. An unmatched message follows the knowledge path. The classifier is deliberately narrow and may miss slang or longer messages. Sentiment, novel expressions and nuanced personality differences are not reliably inferred. Small talk uses style keywords and a short prompt, with checks for obvious invented facts, quotations and exact repeats. It is still generative and can make mistakes.
 
@@ -54,7 +54,7 @@ To repeat the live HTTP checks using an isolated database, run python -X utf8 ev
 
 ## Optional Groq prototype comparison
 
-Local Qwen remains the default. Only new chats with the four built-in public samples offer Groq. A thread keeps its original provider. Existing local conversations and user-created profiles cannot switch to cloud inference. Style suggestions remain local. Select Groq before sending the first message. The server sends that prompt, style cues, relevant excerpts and selected same-thread context to Groq over HTTPS. Avoid personal information. The authorization credential remains server-side. Any signed-in user of this local instance can consume that key’s quota for sample conversations.
+With a configured key, new sample chats preselect Groq GPT-OSS 20B and require explicit sharing consent. Otherwise local Qwen is selected. Only new chats with the four built-in public samples offer Groq. A thread keeps its original provider. Existing local conversations and user-created profiles cannot switch to cloud inference. Style suggestions remain local. Confirm cloud sharing or choose local before sending the first message. The server sends that prompt, style cues, relevant excerpts and selected same-thread context to Groq over HTTPS. Avoid personal information. The authorization credential remains server-side. Any signed-in user of this local instance can consume that key’s quota for sample conversations.
 
 1. Use only an organization on the [Groq Free plan](https://console.groq.com/docs/rate-limits). The app cannot verify billing status from a key. No automatic model substitution, paid upgrade or fallback.
 2. Create a [Groq API key](https://console.groq.com/keys). Run Configure-Groq.cmd and paste the key at the hidden prompt. It is stored in plaintext in the Git-ignored .env file. Keep it private and exclude it from shared copies. If .env exists, edit its GROQ_API_KEY line instead. A server environment variable of the same name takes precedence. The key is rechecked when loading state and when sending. Refresh the page after configuration.

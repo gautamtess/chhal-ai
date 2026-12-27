@@ -1,4 +1,4 @@
-import {esc as h, icon, attr, btn, tool, labels, portrait, filterProfiles, canSend, chatTitle, expiry} from './view.js'
+import {chatProvider, esc as h, icon, attr, btn, tool, labels, portrait, filterProfiles, canSend, chatTitle, expiry} from './view.js'
 
 const $=s=>document.querySelector(s)
 const root=$('#app'), modal=$('#modal'), toast=$('#toast')
@@ -68,7 +68,7 @@ function signIn(){
    <small class="line">${icon('lock')} Chats are saved locally. Cloud models are optional.</small>
   </section>
   <section class="story"><div class="orbit" aria-hidden="true">
-   <img src="/portraits/jobs.svg" alt=""><img src="/portraits/rick.svg" alt=""><img src="/portraits/kishimoto.svg" alt=""><img src="/portraits/gandhi.svg" alt="">
+   <img src="/portraits/jobs.png" alt=""><img src="/portraits/rick.jpg" alt=""><img src="/portraits/kishimoto.jpg" alt=""><img src="/portraits/gandhi.jpg" alt="">
    <span>✦</span><span>✦</span></div>
    <div><h2>A conversation<br><i>across worlds.</i></h2>
    <p>Explore AI simulations inspired by the voices of inventors, artists, leaders and fictional minds.</p></div>
@@ -156,7 +156,7 @@ function profilePage(p){
   <div class="profile">${portrait(p,'portrait')}<div class="fill">
    <div class="overline">${labels[p.visibility]} · AI simulation</div>
    <h1>${h(p.display)}</h1>${at(p)}
-   <p class="pre">${h(p.description)}</p>
+   <p class="pre">${h(p.description)}</p>${p.sample?'<small><a href="/portraits/credits.html" target="_blank" rel="noopener">Photo credits</a></small>':""}
    <div class="line wrap">${action}
    ${p.owner?btn('Edit profile','nav',id,'edit','','edit'):''}
    ${p.access&&(p.owner||p.shareSources)?btn('Knowledge','nav',id,'knowledge','','knowledge'):''}</div>
@@ -234,17 +234,17 @@ function message(m,p){
 }
 function conversation(c){
  const p=profile(c.profile), ok=canSend(p)
- const provider=c.messages.at(-1)?.provider||'local'
+ const provider=chatProvider(c,p,state.groqReady)
  const cloud=provider!=='local'
  const picker=c.messages.length?`<small>${h(models[provider])} · Start a new chat to switch</small>`:
  `<label class="line">Model <select id="provider" aria-label="Chat model">${Object.entries(models).map(([key,label])=>{
    const disabled=key!=='local'&&!state.groqReady
-   return `<option value="${key}" ${disabled?'disabled':''}>${h(label)}${disabled?' (key required)':''}</option>`
+   return `<option value="${key}" ${key===provider?'selected':''} ${disabled?'disabled':''}>${h(label)}${disabled?' (key required)':''}</option>`
  }).join('')}</select></label>`
  return `<div class="conversation"><div class="line top">${portrait(p||c)}<div class="fill"><h1 class="clip">${h(c.name)}</h1><small>AI simulation</small></div>
  ${p&&!p.deleted?btn('View profile','nav',p.id,'','quiet','profile'):''}
  ${ok?tool('New chat','newChat',p.id,'plus'):''}${tool('Delete chat','deleteChat',c.id,'deleted')}</div>
- ${ok&&p.sample?`<div class="provider">${picker}<label class="check" id="cloudNote" ${cloud?'':'hidden'}><input type="checkbox" id="consent" ${cloud?'checked':''}>I agree to share prompts, selected chat context and relevant sample passages with Groq for this chat. Avoid personal details.</label></div>`:''}
+ ${ok&&p.sample?`<div class="provider">${picker}<label class="check" id="cloudNote" ${cloud?'':'hidden'}><input type="checkbox" id="consent" ${cloud&&c.messages.length?'checked':''}>I agree to share prompts, selected chat context and relevant sample passages with Groq for this chat. Avoid personal details.</label></div>`:''}
  <div id="log" role="log"><div class="transcript">${c.messages.length?c.messages.map(m=>message(m,p)).join(''):
  `<div class="welcome">${portrait(p||c,'avatar preview')}<h2>Chat with ${h(c.name)}</h2><p>Say hello or ask a question. Factual answers draw on this profile’s sources.</p>
  ${ok?(p.questions||[]).map(q=>btn(q,'question',0,'chats','',q)).join(''):''}</div>`}</div></div>

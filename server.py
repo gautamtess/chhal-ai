@@ -150,20 +150,26 @@ def init():
             db.execute("delete from profiles where owner is null and name in ('curie','lincoln','twain')")
         for path in sorted(SAMPLES.glob('*.json')):
             p = json.loads(path.read_text(encoding='utf-8-sig'))
-            row = db.execute('select id,owner from profiles where name=?',(p['name'],)).fetchone()
+            row = db.execute('select * from profiles where name=?',(p['name'],)).fetchone()
+            fields = (p['display'],p['description'],p['style'],p['picture'],json.dumps(p.get('questions',[])))
+            material = [(s['title'],s['url']+' · '+s['license'],s['text']) for s in p['sources']]
             if row:
                 if row['owner'] is not None:
                     raise RuntimeError('A user profile conflicts with a sample name.')
-                continue
-            cursor = db.execute("""insert into profiles
-                (name,display,description,style,picture,visibility,share,questions,created,updated)
-                values(?,?,?,?,?,'public',1,?,?,?)""",
-                (p['name'],p['display'],p['description'],p['style'],p['picture'],
-                 json.dumps(p.get('questions',[])),now(),now()))
-            for s in p['sources']:
-                insert(db,cursor.lastrowid,s['title'],s['url']+' · '+s['license'],
-                       s['text'],knowledge.chunks(s['text']))
-            refresh(db,cursor.lastrowid)
+                pid = row['id']
+                existing = [(s['name'],s['provenance'],s['text']) for s in sources(db,pid)]
+                if fields == tuple(row[k] for k in ('display','description','style','picture','questions')) and existing == material:
+                    continue
+                db.execute('update profiles set display=?,description=?,style=?,picture=?,questions=? where id=?',
+                           (*fields,pid))
+                db.execute('delete from sources where profile=?',(pid,))
+            else:
+                pid = db.execute("""insert into profiles
+                    (name,display,description,style,picture,questions,visibility,share,created,updated)
+                    values(?,?,?,?,?,?,'public',1,?,?)""",(p['name'],*fields,now(),now())).lastrowid
+            for title,provenance,body in material:
+                insert(db,pid,title,provenance,body,knowledge.chunks(body))
+            refresh(db,pid)
 
 
 def extract(d):
@@ -328,7 +334,7 @@ class Request:
         started=time.perf_counter()
         material=[] if social(question,p['display']) else sources(self.db,p['id'])
         with model.provider(provider) as stats:
-            answer = self.slow(p,engine.reply,p['display'],p['style'],material,history,question)
+            answer = self.slow(p,engine.reply,p['display'],p['style'],material,history,question,p['owner'] is None)
         msg = dict(role='assistant',content=answer['content'],citations=answer.get('citations',[]),
                    provider=provider,calls=stats['calls'],seconds=round(time.perf_counter()-started,3))
         if answer.get('mode'):

@@ -93,7 +93,8 @@ class TestKnowledge(unittest.TestCase):
                   'gandhi':['Sabarmati','April 6','truth']}
         for name,needles in expected.items():
             p=json.loads((ROOT/'samples'/f'{name}.json').read_text(encoding='utf-8'))
-            self.assertIn('<svg',(ROOT/'public'/p['picture'].lstrip('/')).read_text(encoding='utf8'))
+            photo=(ROOT/'public'/p['picture'].lstrip('/')).read_bytes()
+            self.assertTrue(photo.startswith((b'\xff\xd8\xff',b'\x89PNG')))
             self.assertTrue(k.ready(p['sources']))
             for q,needle in zip(p['questions'],needles,strict=True):
                 result=k.retrieve(q,p['sources'])[0]

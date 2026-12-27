@@ -183,7 +183,8 @@ class HTTPTests(unittest.TestCase):
         self.b('send',id=second,content='What?')
         self.assertEqual(len(self.b('deleteChat',id=first)['chats']),1)
 
-    def inspect_payload(self,display,style,sources,history,question):
+    def inspect_payload(self,display,style,sources,history,question,bundled):
+        self.assertFalse(bundled)
         self.assertEqual(history,[])
         self.assertEqual([s['text'] for s in sources],[NOTES])
         return dict(content='test marker')
@@ -248,6 +249,23 @@ class HTTPTests(unittest.TestCase):
         self.assertIsNone(state['chats'][0]['profile'])
         self.assertEqual(state['chats'][0]['messages'][0]['content'],'Hello')
         self.a('send',403,id=c['id'],content='Hello')
+
+    def test_sample_update_preserves_chat(self):
+        with patch.object(server,'SAMPLES',server.ROOT/'samples'):
+            server.init()
+            p=self.a('state')['profiles'][0]
+            cid=self.a('newChat',id=p['id'])['chats'][0]['id']
+            self.a('send',id=cid,content='Hello')
+            with closing(server.connect()) as db, db:
+                db.execute("update profiles set picture='old.svg' where id=?",(p['id'],))
+                db.execute("delete from sources where profile=?",(p['id'],))
+            server.init()
+            state=self.a('state')
+            new=next(item for item in state['profiles'] if item['id']==p['id'])
+            self.assertEqual(new['picture'],p['picture'])
+            self.assertEqual(len(new['sources']),len(p['sources']))
+            self.assertEqual(state['chats'][0]['profile'],p['id'])
+            self.assertEqual(state['chats'][0]['messages'][0]['content'],'Hello')
 
     def test_read_only_samples(self):
         with patch.object(server,'SAMPLES',server.ROOT/'samples'):

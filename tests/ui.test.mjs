@@ -2,8 +2,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  attr, btn, canSend, chatTitle, esc, filterProfiles, portrait
+  attr, btn, canSend, chatTitle, esc, filterProfiles, portrait, chatProvider
 } from '../public/view.js'
+
+test('only new configured sample chats preselect GPT-OSS 20B',()=>{
+ const chat={messages:[]}, person={sample:true}
+ assert.equal(chatProvider(chat,person,true),'groq')
+ assert.equal(chatProvider(chat,person,false),'local')
+ assert.equal(chatProvider(chat,{sample:false},true),'local')
+ for(const provider of ['local','groq120']){
+   assert.equal(chatProvider({messages:[{provider}]},person,true),provider)
+ }
+})
 
 test('profile and model text are escaped in content and attributes', () => {
  const payload = '<script>alert("bad")</script>\'&'

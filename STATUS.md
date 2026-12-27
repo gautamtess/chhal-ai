@@ -76,3 +76,12 @@ Verified the live browser answer and expanded source citation. Twain’s focused
 - Live Groq trial covered four models and 112 chat turns. 95/96 model-backed turns delivered a reply. All 16 unsupported controls declined locally. See docs/roster/Report.md for timings, subjective scoring and answer audit. Raw sample-only JSONL is stored alongside it.
 - Tests passed · 41 Python, 5 JavaScript. Verified local API and all four SVG URLs. Fixed an unrelated-topic false match on generic opinion wording during the run. This did not alter the running benchmark process.
 - Outstanding · Unsupported Pixar claims passed the evidence guard, several models substituted many excerpts, one Qwen reply was blocked, and ALLaM mixed languages. No model default changed. Prototype only. Await user review.
+
+## December 27, 2026 · Expanded profile review
+
+- Completed. Content Researcher expanded 21 passages to 63 drawn from 28 distinct reference URLs. Jobs 16, Rick 16, Kishimoto 17, Gandhi 14. See [research notes](docs/NEW-SOURCES.md). Built-in profiles synchronize in place on launch. The four public profile IDs stay linked to existing conversations.
+- Decision. New sample chats preselect Groq GPT-OSS 20B with a configured key and require an explicit sharing check. Existing chats keep their provider. User-created profiles stay local. Casual turns use tone cues only. Factual turns can use the full bundled style with retrieved evidence.
+- Images. [Prototype sources](public/portraits/credits.html) record the selected search results. Jobs #3, Rick #2, Kishimoto #1, Gandhi #3. Private review only. Verify or replace images before distribution.
+- Tests. 42 Python and 6 JavaScript tests passed, including all 12 existing question retrieval checks. Confirmed the running database has four ready sample profiles and all 63 passages. Home, four images and credits returned HTTP 200.
+- [Isolated live GPT-OSS 20B checks](docs/roster/research-check.jsonl). After correcting off-topic Jobs small talk, four greetings took 0.507–0.683 seconds. All four new questions returned relevant cited evidence. Three used excerpt fallback. All four Bitcoin questions abstained without inference. One run per case, no claim of general accuracy.
+- Pending review. Rick’s casual tone can be hostile. Other greetings can sound similar. Improve natural phrasing without weakening evidence checks. No implementation blockers. Production remains paused pending explicit approval.

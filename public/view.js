@@ -37,10 +37,14 @@ export function tool(label,action,id,glyph,arg=''){
  return '<button type="button" class="tool" '+attr(action,id,arg)+' aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon(glyph)+'</button>'
 }
 export const labels={public:'Public',visible:'Private · Visible', hidden:'Private · Hidden'}
+export function chatProvider(chat,profile,ready){
+ if(chat.messages.length) return chat.messages.at(-1).provider||'local'
+ return profile?.sample&&ready?'groq':'local'
+}
 export function portrait(p,cls='avatar'){
  const url = p?.picture || ''
  const initial=esc((p?.display || p?.name || '?').trim()[0].toUpperCase())
- if (!/^\/portraits\/(?:[\w.-]+\.jpe?g|(?:jobs|rick|kishimoto|gandhi)\.svg)$/i.test(url) && !/^data:image\/(jpeg|png|webp);base64,/i.test(url))
+ if (!/^\/portraits\/[\w.-]+\.(?:jpe?g|png)$/i.test(url) && !/^data:image\/(jpeg|png|webp);base64,/i.test(url))
    return '<span class="monogram '+cls+'" aria-hidden="true">'+initial+'</span>'
  return '<img class="'+cls+'" src="'+esc(url)+'" alt="">'
 }
