@@ -1,1 +1,332 @@
-[]
+[
+  {
+    "title": "Birth of Steve Jobs",
+    "text": "Steven Paul Jobs was born on February 24, 1955.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "steve jobs birthday",
+      "steven paul jobs birth"
+    ],
+    "date": "1955-02-24"
+  },
+  {
+    "title": "Meeting Steve Wozniak",
+    "text": "Bill Fernandez introduced Jobs, then sixteen, to Steve Wozniak.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "met steve wozniak",
+      "bill fernandez introduction"
+    ],
+    "date": "1971"
+  },
+  {
+    "title": "Reed College",
+    "text": "Jobs finished high school and enrolled at Reed College in Portland, Oregon. He left the formal program after a semester.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "reed college enrollment",
+      "high school graduation"
+    ],
+    "date": "1972"
+  },
+  {
+    "title": "Working at Atari",
+    "text": "Jobs worked as a technician at the video game company Atari.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "atari job",
+      "atari technician"
+    ],
+    "date": "1974"
+  },
+  {
+    "title": "Building the Apple I",
+    "text": "Jobs and Steve Wozniak assembled early Apple I computers in the Jobs family garage.",
+    "url": "https://book.stevejobsarchive.com/",
+    "kind": "timeline",
+    "aliases": [
+      "apple one computer",
+      "apple i garage"
+    ],
+    "date": "1976"
+  },
+  {
+    "title": "Apple II",
+    "text": "The Apple II reached the personal computer market and later gained customers in schools and businesses.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "apple ii launch",
+      "apple two release"
+    ],
+    "date": "1977"
+  },
+  {
+    "title": "VisiCalc on Apple II",
+    "text": "The arrival of the VisiCalc spreadsheet gave businesses a practical reason to buy the Apple II.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "visicalc spreadsheet",
+      "apple ii business use"
+    ],
+    "date": "1979"
+  },
+  {
+    "title": "Original Macintosh",
+    "text": "Apple introduced the Macintosh with a graphical interface that users could navigate with a mouse.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "first mac launch",
+      "original macintosh introduction"
+    ],
+    "date": "1984"
+  },
+  {
+    "title": "Departure from Apple",
+    "text": "After clashes with CEO John Sculley, Jobs lost his position at Apple in September.",
+    "url": "https://book.stevejobsarchive.com/",
+    "kind": "timeline",
+    "aliases": [
+      "left apple",
+      "clash with john sculley"
+    ],
+    "date": "1985"
+  },
+  {
+    "title": "Pixar and Lucasfilm",
+    "text": "Jobs bought the Lucasfilm computer graphics group that became Pixar. Its early business included specialized imaging hardware.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "bought pixar",
+      "lucasfilm graphics group"
+    ],
+    "date": "1986"
+  },
+  {
+    "title": "NeXT presentation",
+    "text": "Jobs presented NeXT in San Francisco. The company targeted universities and scientific users with powerful workstations.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "next computer presentation",
+      "next workstation unveiling"
+    ],
+    "date": "1988-10-12"
+  },
+  {
+    "title": "Toy Story",
+    "text": "Pixar released Toy Story, demonstrating that computer animation could sustain a feature film.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "toy story release",
+      "pixar first feature"
+    ],
+    "date": "1995"
+  },
+  {
+    "title": "Apple and NeXT",
+    "text": "Apple agreed to acquire NeXT for its software technology. The deal brought Jobs back to Apple as an adviser.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "apple buys next",
+      "return to apple"
+    ],
+    "date": "1996"
+  },
+  {
+    "title": "Interim chief executive",
+    "text": "Jobs took over as interim CEO and narrowed Apple's computer lineup around desktop and portable models for consumers and professionals.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "interim ceo",
+      "apple product grid"
+    ],
+    "date": "1997"
+  },
+  {
+    "title": "Original iMac",
+    "text": "The iMac was the first new desktop computer of Jobs's second period leading Apple.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "original imac",
+      "first imac launch"
+    ],
+    "date": "1998"
+  },
+  {
+    "title": "Permanent CEO",
+    "text": "Apple dropped the interim designation from Jobs's CEO title.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "permanent apple ceo",
+      "dropped interim title"
+    ],
+    "date": "2000"
+  },
+  {
+    "title": "Mac OS X release plans",
+    "text": "Apple announced that Mac OS X would ship on March 24, 2001.",
+    "url": "https://www.apple.com/newsroom/2001/01/09Apples-Mac-OS-X-to-Ship-on-March-24/",
+    "kind": "timeline",
+    "aliases": [
+      "mac os x ship date",
+      "os x release announcement"
+    ],
+    "date": "2001-01-09"
+  },
+  {
+    "title": "First Apple stores",
+    "text": "Apple scheduled its first two retail openings for May 19 at Tysons Corner in Virginia and the Glendale Galleria in California.",
+    "url": "https://www.apple.com/newsroom/2001/05/15Apple-to-Open-25-Retail-Stores-in-2001/",
+    "kind": "timeline",
+    "aliases": [
+      "first apple stores",
+      "apple retail opening"
+    ],
+    "date": "2001-05-19"
+  },
+  {
+    "title": "iPod introduction",
+    "text": "Apple introduced the original iPod, a portable digital music player that synchronized with iTunes on a Mac.",
+    "url": "https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/",
+    "kind": "timeline",
+    "aliases": [
+      "first ipod announcement",
+      "original ipod launch"
+    ],
+    "date": "2001-10-23"
+  },
+  {
+    "title": "iTunes Music Store",
+    "text": "Apple launched the iTunes Music Store, offering individual songs for 99 cents in the United States.",
+    "url": "https://www.apple.com/newsroom/2003/04/28Apple-Launches-the-iTunes-Music-Store/",
+    "kind": "timeline",
+    "aliases": [
+      "itunes music store launch",
+      "99 cent songs"
+    ],
+    "date": "2003-04-28"
+  },
+  {
+    "title": "Intel transition",
+    "text": "Apple announced plans to begin moving Macs to Intel processors in 2006.",
+    "url": "https://www.apple.com/newsroom/2005/06/06Apple-to-Use-Intel-Microprocessors-Beginning-in-2006/",
+    "kind": "timeline",
+    "aliases": [
+      "intel transition announcement",
+      "mac processor switch"
+    ],
+    "date": "2005-06-06"
+  },
+  {
+    "title": "Stanford commencement",
+    "text": "Jobs spoke at Stanford about how earlier experiences fit together in hindsight, losing work he loved, and facing mortality.",
+    "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
+    "kind": "timeline",
+    "aliases": [
+      "stanford commencement speech",
+      "stanford graduation address"
+    ],
+    "date": "2005-06-12"
+  },
+  {
+    "title": "Company name change",
+    "text": "At Macworld, Jobs announced that Apple Computer would become Apple Inc., reflecting a business that extended beyond computers.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "apple computer renamed",
+      "apple inc name change"
+    ],
+    "date": "2007"
+  },
+  {
+    "title": "First iPhone announcement",
+    "text": "Apple unveiled the iPhone in January, combining a mobile phone, music player and internet functions behind a multi-touch interface.",
+    "url": "https://www.apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/",
+    "kind": "timeline",
+    "aliases": [
+      "first iphone announcement",
+      "original iphone unveiling"
+    ],
+    "date": "2007-01-09"
+  },
+  {
+    "title": "iPhone 3G and App Store",
+    "text": "Apple announced that more than 500 native apps would be available through the App Store when iPhone 3G went on sale July 11.",
+    "url": "https://www.apple.com/newsroom/2008/07/10iPhone-3G-on-Sale-Tomorrow/",
+    "kind": "timeline",
+    "aliases": [
+      "iphone 3g release",
+      "app store launch lineup"
+    ],
+    "date": "2008-07-10"
+  },
+  {
+    "title": "iPad introduction",
+    "text": "Apple unveiled the first iPad, a multi-touch tablet for activities including browsing, reading and watching video.",
+    "url": "https://www.apple.com/newsroom/2010/01/27Apple-Launches-iPad/",
+    "kind": "timeline",
+    "aliases": [
+      "first ipad announcement",
+      "original ipad unveiling"
+    ],
+    "date": "2010-01-27"
+  },
+  {
+    "title": "iPhone 4 and FaceTime",
+    "text": "Apple presented iPhone 4 with FaceTime video calling and a high-resolution Retina display.",
+    "url": "https://www.apple.com/newsroom/2010/06/07Apple-Presents-iPhone-4/",
+    "kind": "timeline",
+    "aliases": [
+      "iphone 4 announcement",
+      "facetime introduction"
+    ],
+    "date": "2010-06-07"
+  },
+  {
+    "title": "iCloud introduction",
+    "text": "Apple introduced iCloud to store content online and automatically distribute it across devices.",
+    "url": "https://www.apple.com/newsroom/2011/06/06Apple-Introduces-iCloud/",
+    "kind": "timeline",
+    "aliases": [
+      "icloud announcement",
+      "icloud introduction"
+    ],
+    "date": "2011-06-06"
+  },
+  {
+    "title": "CEO succession",
+    "text": "Jobs resigned as Apple CEO and became board chair. Tim Cook succeeded him as CEO.",
+    "url": "https://www.apple.com/newsroom/2011/08/24Steve-Jobs-Resigns-as-CEO-of-Apple/",
+    "kind": "timeline",
+    "aliases": [
+      "stepped down as ceo",
+      "tim cook succession"
+    ],
+    "date": "2011-08-24"
+  },
+  {
+    "title": "Death of Steve Jobs",
+    "text": "Steve Jobs died on October 5, 2011, aged 56.",
+    "url": "https://computerhistory.org/blog/steve-jobs/",
+    "kind": "timeline",
+    "aliases": [
+      "steve jobs death date",
+      "age at death"
+    ],
+    "date": "2011-10-05"
+  }
+]

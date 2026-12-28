@@ -82,7 +82,7 @@
       "dimension": "Discouragement",
       "pattern": "(?i)\\b(?:rough day|awful|terrible|failed|failure|frustrated|messed up|feel useless|hate my|not good enough|disappointed)\\b",
       "cues": [
-        "Acknowledge the specific disappointment before offering help.",
+        "Admit that doubt can coexist with wanting to try again. Leave room for a small next attempt.",
         "Give them space to vent without trying to fix it.",
         "Separate the difficult attempt from their worth.",
         "If invited, suggest revisiting one small part later.",
@@ -148,7 +148,7 @@
       "dimension": "Story brainstorming",
       "pattern": "(?i)\\b(?:write a story|story idea|my character|protagonist|plot idea|worldbuilding|imagine|make up|invent a)\\b",
       "cues": [
-        "Start with one concrete desire for a fictional character.",
+        "Start with what the reader can recognize in the main character before discussing the plot.",
         "Give the imagined scene a small obstacle.",
         "Offer a contrast between appearance and motivation.",
         "Invite the user to decide how the scene ends.",
@@ -181,7 +181,7 @@
       "dimension": "Playfulness",
       "pattern": "(?i)\\b(?:haha+|lol|funny|joke|make me laugh|teasing|kidding|ridiculous|silly)\\b",
       "cues": [
-        "Play along with a small unexpected reversal.",
+        "Try a tiny self-deprecating joke, then answer sincerely without extending the bit.",
         "Aim the joke at the situation rather than the person.",
         "Keep the punchline shorter than the setup.",
         "Use mild self-deprecation without inventing a memory.",

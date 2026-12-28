@@ -98,3 +98,5 @@ See [comparison and transcripts](docs/roster/Report.md) and [sample provenance](
 ## Local-only files
 
 Keep credentials, application data, installed packages, models and generated test runs on the local machine. The reviewed fixture `docs/local-comparison.jsonl` is required by Compare-Groq.cmd. Include all four folders in `personalities/` and the snapshots in `docs/hybrid/control/` when sharing the source. Fresh checkouts use bundled SVG artwork for the four sample profiles. Optional local review photos take precedence when present.
+
+Keep original recordings in the ignored `personalities/<name>/videos/` directories. The prototype reads timestamped summaries from knowledge.json and editorial cues from behaviour.json. Adding a video alone does not index it. See [recording notes](research/videos.md), [Jobs](research/jobs-research.md), [Gandhi](research/gandhi-research.md) and [historical timelines](research/timelines.md). Restart the prototype after editing bundled files. Exact historical event queries such as “When was the first iPhone announcement?” use the dated catalog. Other factual questions use ranked passages.

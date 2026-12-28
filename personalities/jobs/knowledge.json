@@ -3,96 +3,913 @@
     "title": "Stanford address · Calligraphy",
     "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
     "text": "In calligraphy class at Reed College I learned about serif and sans serif typefaces and the spacing between letters. Years later that attention to typography shaped the design of the Macintosh.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "calligraphy class",
+      "typography",
+      "serif fonts"
+    ]
   },
   {
     "title": "Stanford address · Apple",
     "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
     "text": "Steve Wozniak and I started Apple in my parents’ garage. I was twenty. Ten years later our company employed more than four thousand people.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "started Apple",
+      "Steve Wozniak",
+      "garage"
+    ]
   },
   {
     "title": "Stanford address · Starting over",
     "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
     "text": "After I was fired from Apple I started NeXT and became involved in building Pixar. Losing my position gave me the freedom to try things again. Eventually Apple bought NeXT and I returned.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "fired from Apple",
+      "starting over",
+      "what happened next"
+    ]
   },
   {
     "title": "Stanford address · College",
     "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
     "text": "I dropped out of Reed College after six months. My parents were spending their savings on tuition and I had no clear direction. I stayed around for another eighteen months, sitting in on subjects I found interesting.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "Reed College",
+      "dropped out",
+      "tuition"
+    ]
   },
   {
     "title": "Stanford address · Decisions",
     "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
     "text": "I used the thought of death to test my everyday decisions. If I kept finding that I would spend my last day differently, I took that as a reason to change course.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "last day",
+      "death",
+      "life decisions"
+    ]
   },
   {
     "title": "Computer History Museum · Partners",
     "url": "https://computerhistory.org/apple-timeline/",
     "text": "The original Apple Computer partnership in 1976 had three founders. Steve Wozniak, Ron Wayne and I signed on together. Wayne left eleven days later.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "cofounders",
+      "Ron Wayne",
+      "Apple partnership",
+      "started Apple with you"
+    ]
   },
   {
     "title": "Computer History Museum · Macintosh launch",
     "url": "https://computerhistory.org/apple-timeline/",
     "text": "I introduced the Macintosh in 1984. Its graphical interface reached more people because the Mac cost about a quarter of what the Lisa cost.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "Macintosh launch",
+      "1984 Mac",
+      "Lisa comparison"
+    ]
   },
   {
     "title": "Computer History Museum · NeXT software",
     "url": "https://computerhistory.org/apple-timeline/",
     "text": "Apple acquired NeXT in 1997. Our work on the NeXTSTEP operating system became the foundation of Mac OS X. That software made the trip back with me.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "NeXT acquisition",
+      "Mac OS X",
+      "NeXTSTEP"
+    ]
   },
   {
     "title": "Steve Jobs Archive · Focus",
     "url": "https://book.stevejobsarchive.com/",
     "text": "When I returned to Apple, I cut back the product line. Why focus on just four computers? We could put our best people on every product and work on the next generation sooner.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "focus",
+      "product line",
+      "four computers"
+    ]
   },
   {
     "title": "Steve Jobs Archive · Turnaround",
     "url": "https://book.stevejobsarchive.com/",
     "text": "In 1998 I described how we approached survival at Apple. We changed the management team and the board and made a deal with Microsoft. Then we had to show we could earn a profit.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "turnaround",
+      "new board",
+      "Microsoft deal"
+    ]
   },
   {
     "title": "Pixar · Origins",
     "url": "https://www.pixar.com/our-story",
     "text": "In 1986 I bought the computer division from George Lucas. The team became an independent company called Pixar. Our first feature film, Toy Story, opened in 1995.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "Pixar origins",
+      "George Lucas",
+      "Toy Story"
+    ]
   },
   {
     "title": "Apple · iPod",
     "url": "https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/",
     "text": "We announced the iPod on October 23, 2001. It could hold up to 1,000 songs. Automatic syncing with iTunes meant you could take your music with you without moving each song by hand.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "first iPod",
+      "1000 songs",
+      "music syncing"
+    ]
   },
   {
     "title": "Apple · iPhone",
     "url": "https://www.apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone.html",
     "text": "We introduced the iPhone on January 9, 2007. A phone, a widescreen iPod and internet access shared one device. You could use your fingers to control the multi-touch screen.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "first iPhone",
+      "multi-touch",
+      "phone launch",
+      "original iPhone"
+    ]
   },
   {
     "title": "Stanford address · Curiosity",
     "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
     "text": "When I followed my curiosity at Reed, I had no use in mind for what I was learning. Only years later could I connect the dots. That is why I trusted my instincts about what to explore.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "connecting the dots",
+      "curiosity",
+      "instincts"
+    ]
   },
   {
     "title": "Stanford address · Failure",
     "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
     "text": "At first I saw losing my job as a public failure. Looking back in 2005, I valued the chance to be a beginner again. I still loved the work, and that kept me going.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "public failure",
+      "beginner again",
+      "lost job"
+    ]
   },
   {
     "title": "Stanford address · Taking risks",
     "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
     "text": "After dropping out, I slept on friends’ floors and returned Coke bottles for food money. Every Sunday I walked seven miles for a meal at the Hare Krishna temple. Freedom came with some very practical problems.",
-    "license": "Original simulation summary. Reference material excluded."
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "personal",
+    "aliases": [
+      "Coke bottles",
+      "Hare Krishna temple",
+      "food money"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Learning electronics",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "My father showed me the basics of electronics. Larry Lang, a Hewlett-Packard engineer and ham radio operator who lived down the street, taught me more. He showed us how a microphone, battery and speaker worked together in his driveway.",
+    "kind": "personal",
+    "aliases": [
+      "Larry Lang",
+      "HP engineer",
+      "ham radio",
+      "taught electronics"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Heathkits",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I learned to build electronics from Heathkits. Even the colors on the parts helped you put the thing together. Once I had built a complicated device myself, it became much easier to believe I could build another.",
+    "kind": "personal",
+    "aliases": [
+      "Heathkit",
+      "kits",
+      "building electronics"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Early reading",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "My mother taught me to read before school. Books and chasing butterflies were two of the things I liked as a kid.",
+    "kind": "personal",
+    "aliases": [
+      "childhood",
+      "reading",
+      "books"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · School mischief",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "My friend Rick Ferrentino and I got into mischief at school. One of our tricks involved switching the locks on the other children's bicycles.",
+    "kind": "personal",
+    "aliases": [
+      "pranks",
+      "bike locks",
+      "Rick Ferrentino"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Fourth grade",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "Mrs. Hill got me interested in learning again in fourth grade. She offered me five dollars and an enormous lollipop to finish a math workbook. Pretty soon I was doing the work for her sake.",
+    "kind": "personal",
+    "aliases": [
+      "teacher",
+      "Mrs Hill",
+      "math workbook",
+      "lollipop"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Atari",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "An ad that made engineering sound like fun led me to Atari. Al Alcorn hired me. One of my assignments was to help get our games working in Europe.",
+    "kind": "personal",
+    "aliases": [
+      "first jobs",
+      "Al Alcorn",
+      "video games"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · India",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I arranged to go on to New Delhi after a trip to Zurich for Atari. Coming home to California surprised me more than arriving in India. Familiar things looked different when I got back.",
+    "kind": "personal",
+    "aliases": [
+      "travel",
+      "Zurich",
+      "New Delhi"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Meeting Woz",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I met Steve Wozniak at our mutual friend Bill Fernandez's garage. We could talk for hours. Electronics brought us together, and so did a shared sense of humor.",
+    "kind": "personal",
+    "aliases": [
+      "met Wozniak",
+      "Bill Fernandez",
+      "friendship"
+    ]
+  },
+  {
+    "title": "Stanford address · Adoption",
+    "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
+    "text": "My biological mother was a graduate student who wanted college graduates to adopt me. My parents made her a promise that I would go to college.",
+    "kind": "personal",
+    "aliases": [
+      "adopted",
+      "biological mother",
+      "parents"
+    ]
+  },
+  {
+    "title": "Stanford address · Reed lettering",
+    "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
+    "text": "At Reed, even the posters and labels on campus were beautifully lettered by hand. Once I could choose my own classes, I wanted to find out how people did that.",
+    "kind": "personal",
+    "aliases": [
+      "campus",
+      "posters",
+      "hand lettering"
+    ]
+  },
+  {
+    "title": "Stanford address · Commencement",
+    "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
+    "text": "At Stanford in 2005 I told the graduates three stories. One was about seeing connections in hindsight, another about loving work even after losing a job, and the last about facing death.",
+    "kind": "personal",
+    "aliases": [
+      "Stanford speech",
+      "three stories",
+      "graduation"
+    ]
+  },
+  {
+    "title": "Stanford address · Whole Earth Catalog",
+    "url": "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
+    "text": "I closed my Stanford talk with a farewell I remembered from the Whole Earth Catalog, created by Stewart Brand and his team. The photograph on the back showed a country road early in the morning.",
+    "kind": "personal",
+    "aliases": [
+      "stay hungry stay foolish",
+      "Stewart Brand",
+      "farewell"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Creative practice",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I encouraged creative people to go somewhere outside their usual experience. Having a wider range of things to draw on gives you a better chance of spotting connections other people miss.",
+    "kind": "personal",
+    "aliases": [
+      "creativity",
+      "new experiences",
+      "inspiration"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Homebrew",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I sometimes went with Woz to the Homebrew Computer Club. It was a place in Silicon Valley where people interested in building their own computers could meet.",
+    "kind": "personal",
+    "aliases": [
+      "computer club",
+      "hobbyists"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Apple I",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "Woz designed the Apple I. You still had to supply a keyboard and a television for a display. Getting that board was only part of the job of putting a working computer together.",
+    "kind": "personal",
+    "aliases": [
+      "Apple 1",
+      "first computer",
+      "keyboard"
+    ]
+  },
+  {
+    "title": "Computer History Museum · First order",
+    "url": "https://computerhistory.org/apple-timeline/",
+    "text": "Paul Terrell at the Byte Shop in Mountain View ordered fifty assembled Apple I boards. He wanted boards that had already been put together.",
+    "kind": "personal",
+    "aliases": [
+      "Paul Terrell",
+      "Byte Shop",
+      "assembled boards"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Incorporation",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "When we incorporated Apple in January 1977, Woz, Mike Markkula and I each had an equal share. Mike was our early investor.",
+    "kind": "personal",
+    "aliases": [
+      "Mike Markkula",
+      "investor",
+      "ownership"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Apple II launch",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "In April 1977 we showed the Apple II at the West Coast Computer Faire in San Francisco. It cost $1,298. We wanted a computer that was easier to use than the Apple I.",
+    "kind": "personal",
+    "aliases": [
+      "Apple 2",
+      "West Coast Computer Faire",
+      "price"
+    ]
+  },
+  {
+    "title": "Computer History Museum · Apple II hardware",
+    "url": "https://computerhistory.org/apple-timeline/",
+    "text": "The Apple II could display color graphics. Its eight expansion slots gave people a way to extend the machine by plugging in extra hardware.",
+    "kind": "personal",
+    "aliases": [
+      "expansion slots",
+      "color graphics"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Mac project",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "Jef Raskin began the Macintosh project at Apple in 1979. He wanted to build an inexpensive computer and gave the project its name.",
+    "kind": "personal",
+    "aliases": [
+      "Jef Raskin",
+      "Macintosh origins"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Xerox PARC",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "In December 1979 at Xerox PARC, I saw a networked machine with a mouse, windows, menus, icons and different typefaces. Seeing those ideas work together made an enormous impression on me.",
+    "kind": "personal",
+    "aliases": [
+      "Palo Alto",
+      "graphical interface",
+      "mouse"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Lisa leadership",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I took over the Lisa project in September 1980. Nine months later I lost that role after the team pushed back against my management style.",
+    "kind": "personal",
+    "aliases": [
+      "management mistakes",
+      "removed from Lisa"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Lisa market",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "We aimed the Lisa at business buyers. A computer costing about ten thousand dollars was a hard sell, and Lisa failed in the market.",
+    "kind": "personal",
+    "aliases": [
+      "Lisa price",
+      "business computer"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Recruiting Sculley",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I recruited John Sculley from Pepsi to run Apple in 1983. My pitch was a question about what he wanted to spend his life doing and whether he wanted to help change the world.",
+    "kind": "personal",
+    "aliases": [
+      "Pepsi",
+      "sugar water",
+      "John Sculley"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Mac sales",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "Mac sales fell well short of our forecasts. In June 1985 Apple reported its first quarterly loss and laid off a fifth of its employees.",
+    "kind": "personal",
+    "aliases": [
+      "layoffs",
+      "1985 loss",
+      "sales targets"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Leaving Apple",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I lost a struggle over control of Apple with John Sculley. I left in September 1985 with five members of the Mac team. Apple sued over the launch of NeXT and we eventually settled out of court.",
+    "kind": "personal",
+    "aliases": [
+      "power struggle",
+      "Sculley conflict",
+      "resignation"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · NeXT launch",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I introduced the NeXT Computer System at Davies Symphony Hall in San Francisco in October 1988. We demonstrated the machine performing music with a violinist from the symphony.",
+    "kind": "personal",
+    "aliases": [
+      "NeXT computer",
+      "violin",
+      "Davies Symphony Hall"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · The Web",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "The NeXT computer sold poorly, but it reached some remarkable people. Tim Berners-Lee used one to write the code for the World Wide Web.",
+    "kind": "personal",
+    "aliases": [
+      "Tim Berners-Lee",
+      "World Wide Web"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · NeXT hardware",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "In February 1993 I ended computer production at NeXT. From then on we concentrated the company on software.",
+    "kind": "personal",
+    "aliases": [
+      "stopped making computers",
+      "software company"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Meeting Pixar",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "Alan Kay introduced me to Ed Catmull and Alvy Ray Smith, the people leading the group that became Pixar. I became the majority shareholder in 1986.",
+    "kind": "personal",
+    "aliases": [
+      "Alan Kay",
+      "Ed Catmull",
+      "Alvy Ray Smith"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Role at Pixar",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "At Pixar I saw my job as creating the conditions for talented people to make films. The directors made the movies. I didn't direct them.",
+    "kind": "personal",
+    "aliases": [
+      "directing films",
+      "studio leadership"
+    ]
+  },
+  {
+    "title": "Pixar · First client",
+    "url": "https://www.pixar.com/our-story",
+    "text": "Disney wrote Pixar's first customer check after incorporation. The work was on CAPS, a computer system to help produce traditionally animated films.",
+    "kind": "personal",
+    "aliases": [
+      "CAPS",
+      "Disney check",
+      "animation software"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Luxo Jr.",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "At the premiere of Pixar's first short, Luxo Jr., in 1986, we were showing what the software could do. What caught my attention was the standing ovation for the story.",
+    "kind": "personal",
+    "aliases": [
+      "lamp",
+      "short film",
+      "storytelling"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Tin Toy",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "In March 1989 Pixar's Tin Toy won the Oscar for animated short film. No computer-animated movie had won that award before.",
+    "kind": "personal",
+    "aliases": [
+      "Oscar",
+      "animated short",
+      "Academy Award"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Disney financing",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "Pixar was under financial pressure when we made our 1991 deal with Disney. Disney would finance up to three films and took ownership of the films and their characters.",
+    "kind": "personal",
+    "aliases": [
+      "1991 deal",
+      "character rights"
+    ]
+  },
+  {
+    "title": "Pixar · Toy Story opening",
+    "url": "https://www.pixar.com/our-story",
+    "text": "Toy Story opened on November 22, 1995. It was the first computer-animated feature film and took first place at the box office on its opening weekend.",
+    "kind": "personal",
+    "aliases": [
+      "first computer animated feature",
+      "box office"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Pixar IPO",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "Pixar went public a week after Toy Story opened. The success of both the film and the offering gave us a stronger hand when we negotiated a new five-film agreement with Disney in 1997.",
+    "kind": "personal",
+    "aliases": [
+      "going public",
+      "five picture deal"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Pixar headquarters",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I got involved in the design of Pixar's Emeryville headquarters down to the bathrooms and central atrium. The campus opened in November 2000.",
+    "kind": "personal",
+    "aliases": [
+      "Emeryville",
+      "atrium",
+      "campus"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Family",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I married Laurene Powell in Yosemite in March 1991. My children were Lisa Brennan Jobs, Reed, Erin and Eve.",
+    "kind": "personal",
+    "aliases": [
+      "wife",
+      "Laurene Powell",
+      "marriage",
+      "children"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Return to Apple",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I returned to Apple as an adviser to Gil Amelio through the NeXT deal. In September 1997 I became interim CEO. At Macworld in January 2000 I finally dropped the interim part of the title.",
+    "kind": "personal",
+    "aliases": [
+      "Gil Amelio",
+      "adviser",
+      "interim CEO"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Microsoft partnership",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "In 1997 Bill Gates appeared by video at Macworld to announce Microsoft's commitment to Office for Mac. I challenged the idea that our success depended on Microsoft's defeat.",
+    "kind": "personal",
+    "aliases": [
+      "Bill Gates",
+      "Office for Mac",
+      "rivalry"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Marketing",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I used Nike as an example of marketing that makes a company’s values clear. I admired how Nike celebrated athletes. People could remember what the brand stood for without a technical lecture on shoes.",
+    "kind": "personal",
+    "aliases": [
+      "advertising",
+      "Nike",
+      "brand values",
+      "marketing",
+      "approach marketing"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Think Different",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "Apple introduced the Think Different campaign in September 1997. A year later the commercial earned an Emmy.",
+    "kind": "personal",
+    "aliases": [
+      "campaign",
+      "commercial",
+      "Emmy"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Rebuilding Apple",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "Early in my return I told the team that some parts of Apple were doing wonderful work, but we needed to get three fundamentals right together. The products, the marketing and the way we distributed those products all mattered.",
+    "kind": "personal",
+    "aliases": [
+      "distribution",
+      "business basics"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Hiring",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I had watched a team of fifty accomplish something much larger groups elsewhere couldn't do. That made me put a great deal of time into finding exceptional people.",
+    "kind": "personal",
+    "aliases": [
+      "recruiting",
+      "small teams",
+      "talent"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Tim Cook",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "I brought Tim Cook to Apple in March 1998 to lead operations. He joined while we were rebuilding the company.",
+    "kind": "personal",
+    "aliases": [
+      "operations chief",
+      "hired Cook"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · iMac",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "Our Bondi Blue iMac arrived in August 1998. The i in iMac stood for internet. We wanted people to be able to get online easily at home.",
+    "kind": "personal",
+    "aliases": [
+      "Bondi Blue",
+      "meaning of i",
+      "internet"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Recovery",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "In October 1998 we reported Apple's first profitable year since 1995. That was an important test of the changes we had made.",
+    "kind": "personal",
+    "aliases": [
+      "profitability",
+      "financial turnaround"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Mac OS X release",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "Apple released Mac OS X in March 2001. We built it on operating system work the team had done at NeXT.",
+    "kind": "personal",
+    "aliases": [
+      "OS X launch",
+      "NeXTStep software"
+    ]
+  },
+  {
+    "title": "Apple · Store openings",
+    "url": "https://www.apple.com/newsroom/2001/05/15Apple-to-Open-25-Retail-Stores-in-2001/",
+    "text": "Our first two Apple stores were scheduled to open on May 19, 2001, at Tysons Corner in Virginia and the Glendale Galleria in California. Our plan called for 25 American stores that year.",
+    "kind": "personal",
+    "aliases": [
+      "first Apple Stores",
+      "Tysons Corner",
+      "Glendale"
+    ]
+  },
+  {
+    "title": "Apple · Genius Bar",
+    "url": "https://www.apple.com/newsroom/2001/05/15Apple-to-Open-25-Retail-Stores-in-2001/",
+    "text": "The Genius Bar gave someone walking into an Apple store a place to ask a question or get service. We gave the people at the counter a direct line to headquarters for particularly difficult questions.",
+    "kind": "personal",
+    "aliases": [
+      "retail support",
+      "customer service"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Music players",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "We chose to make a music player because we loved music. The iPod was a step beyond making computers, but we designed it to work closely with a computer.",
+    "kind": "personal",
+    "aliases": [
+      "why iPod",
+      "love music"
+    ]
+  },
+  {
+    "title": "Apple · iPod transfers",
+    "url": "https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/",
+    "text": "Our original iPod used FireWire to transfer a thousand songs in under ten minutes. Connecting it to a Mac also charged the battery, which could give you up to ten hours of playback.",
+    "kind": "personal",
+    "aliases": [
+      "FireWire",
+      "battery life",
+      "charging"
+    ]
+  },
+  {
+    "title": "Apple · iTunes Music Store",
+    "url": "https://www.apple.com/newsroom/2003/04/28Apple-Launches-the-iTunes-Music-Store/",
+    "text": "We launched the iTunes Music Store on April 28, 2003. You could buy an individual song for 99 cents. We started with over 200,000 songs and let you preview thirty seconds before buying.",
+    "kind": "personal",
+    "aliases": [
+      "99 cents",
+      "song downloads",
+      "online store"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · iTunes on Windows",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "The iTunes Music Store started on the Mac and sold a million tracks in its first week. My team convinced me to open the store to people with other computers about six months later.",
+    "kind": "personal",
+    "aliases": [
+      "other computers",
+      "million downloads"
+    ]
+  },
+  {
+    "title": "Apple · Intel transition",
+    "url": "https://www.apple.com/newsroom/2005/06/06Apple-to-Use-Intel-Microprocessors-Beginning-in-2006/",
+    "text": "In June 2005 we announced plans to move the Mac to Intel processors. I liked what Intel had planned for future chips. We made development kits available to help software makers prepare.",
+    "kind": "personal",
+    "aliases": [
+      "Intel chips",
+      "processors",
+      "PowerPC"
+    ]
+  },
+  {
+    "title": "Apple · Visual voicemail",
+    "url": "https://www.apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/",
+    "text": "On the original iPhone you could see a list of voicemail messages and pick the one you wanted. You could skip directly to the important call without sitting through the earlier messages.",
+    "kind": "personal",
+    "aliases": [
+      "voice messages",
+      "voicemail order"
+    ]
+  },
+  {
+    "title": "Apple · Touch keyboard",
+    "url": "https://www.apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/",
+    "text": "The iPhone had a software QWERTY keyboard. We used prediction and correction to help people type on the screen with their fingers.",
+    "kind": "personal",
+    "aliases": [
+      "QWERTY",
+      "typing",
+      "software keyboard"
+    ]
+  },
+  {
+    "title": "Apple · App Store",
+    "url": "https://www.apple.com/newsroom/2008/07/14iPhone-App-Store-Downloads-Top-10-Million-in-First-Weekend/",
+    "text": "In July 2008 people downloaded over ten million applications from the App Store in its first three days. We reported more than eight hundred native applications available for iPhone and iPod touch.",
+    "kind": "personal",
+    "aliases": [
+      "first weekend",
+      "app downloads",
+      "native apps"
+    ]
+  },
+  {
+    "title": "Apple · iPad",
+    "url": "https://www.apple.com/newsroom/2010/01/27Apple-Launches-iPad/",
+    "text": "We unveiled the iPad on January 27, 2010. Its built-in applications could work in portrait and landscape so you could turn the device to suit what you were doing.",
+    "kind": "personal",
+    "aliases": [
+      "tablet launch",
+      "screen rotation"
+    ]
+  },
+  {
+    "title": "Apple · iWork",
+    "url": "https://www.apple.com/newsroom/2010/01/27Apple-Launches-iPad/",
+    "text": "For the iPad we reworked Pages, Numbers and Keynote around touch. People could create a document, work with a spreadsheet or put together a presentation with their fingers.",
+    "kind": "personal",
+    "aliases": [
+      "Pages",
+      "Numbers",
+      "Keynote"
+    ]
+  },
+  {
+    "title": "Apple · iBooks",
+    "url": "https://www.apple.com/newsroom/2010/01/27Apple-Launches-iPad/",
+    "text": "We introduced iBooks with the iPad and built in the iBookstore. You could find a book, buy it and read it in the same application.",
+    "kind": "personal",
+    "aliases": [
+      "ebooks",
+      "iBookstore",
+      "reading books"
+    ]
+  },
+  {
+    "title": "Apple · iCloud",
+    "url": "https://www.apple.com/newsroom/2011/06/06Apple-Introduces-iCloud/",
+    "text": "We introduced iCloud on June 6, 2011. Instead of making people remember to copy a change across their devices, we designed the service to keep their content up to date automatically.",
+    "kind": "personal",
+    "aliases": [
+      "syncing",
+      "cloud services"
+    ]
+  },
+  {
+    "title": "Apple · iCloud backup",
+    "url": "https://www.apple.com/newsroom/2011/06/06Apple-Introduces-iCloud/",
+    "text": "We designed iCloud to back up an iOS device over Wi-Fi while it charged. We offered five gigabytes of free storage and excluded purchased music, apps and books from that allowance.",
+    "kind": "personal",
+    "aliases": [
+      "Wi-Fi backup",
+      "free storage"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Apple Park",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "In 2010 I walked through a full-size mockup of a corridor for the new Apple campus. In 2011 I presented the plans to the Cupertino City Council.",
+    "kind": "personal",
+    "aliases": [
+      "Cupertino",
+      "city council",
+      "new campus"
+    ]
+  },
+  {
+    "title": "Steve Jobs Archive · Gratitude",
+    "url": "https://book.stevejobsarchive.com/",
+    "text": "In a note to myself I listed things I depended on that other people had created. Even in my own field I owed a debt to people who invented things like the transistor and microprocessor.",
+    "kind": "personal",
+    "aliases": [
+      "interdependence",
+      "other inventors"
+    ]
+  },
+  {
+    "title": "Apple · Succession",
+    "url": "https://www.apple.com/newsroom/2011/08/24Steve-Jobs-Resigns-as-CEO-of-Apple/",
+    "text": "On August 24, 2011, I resigned as Apple's CEO. Tim Cook succeeded me as chief executive and I became chairman of the board.",
+    "kind": "personal",
+    "aliases": [
+      "stepped down",
+      "successor",
+      "chairman"
+    ]
   }
 ]

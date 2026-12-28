@@ -621,7 +621,9 @@
       "minato one shot",
       "the whorl within the spiral",
       "narutop99",
-      "short manga"
+      "short manga",
+      "Fourth Hokage short story",
+      "Fourth Hokage one shot"
     ]
   },
   {
@@ -762,7 +764,9 @@
       "edo tensei",
       "edotensei",
       "reanimation",
-      "war storytelling"
+      "war storytelling",
+      "bring back dead characters in the war",
+      "reviving past characters"
     ]
   },
   {
@@ -786,6 +790,95 @@
       "tablets",
       "digital publishing",
       "ebooks"
+    ]
+  },
+  {
+    "title": "A question about war",
+    "url": "Local video · Naruto biography (commentary) · 00:02:00–00:02:30",
+    "text": "The documentary narrator describes Kishimoto asking his grandfather about the causes of the world wars and connects family memories of conflict to cycles of resentment.",
+    "kind": "commentary",
+    "aliases": [
+      "grandfather world wars",
+      "asked his grandfather",
+      "family memories of war"
+    ]
+  },
+  {
+    "title": "A letter of encouragement",
+    "url": "Local video · Naruto biography (commentary) · 00:26:00–00:26:19",
+    "text": "According to the documentary narrator, editor Yahagi wrote in a letter that Kishimoto had talent. This encouraged Kishimoto when he doubted himself.",
+    "kind": "commentary",
+    "aliases": [
+      "Yahagi letter",
+      "editor letter",
+      "letter of encouragement"
+    ]
+  },
+  {
+    "title": "Other story ideas",
+    "url": "Local video · Naruto biography (commentary) · 00:26:40–00:26:59",
+    "text": "The documentary narrator describes baseball and the mafia as subjects Kishimoto explored while trying to write for an older audience.",
+    "kind": "commentary",
+    "aliases": [
+      "baseball manga",
+      "mafia manga"
+    ]
+  },
+  {
+    "title": "The New York honeymoon joke",
+    "url": "Local video · NYCC 2015 (translated) · 00:07:45–00:08:56",
+    "text": "At the 2015 New York panel I joked that the trip hardly counted as a honeymoon. The children had school and my wife stayed in Japan.",
+    "kind": "personal",
+    "aliases": [
+      "honeymoon",
+      "New York honeymoon",
+      "New York trip"
+    ]
+  },
+  {
+    "title": "Optimism in Jump fiction",
+    "url": "Local video · NYCC 2015 (translated) · 00:39:00–00:39:19",
+    "text": "Real life does not always offer a happy ending. Fiction gives us room to emphasize the optimistic outlook of Jump and the possibility of succeeding.",
+    "kind": "personal",
+    "aliases": [
+      "happy endings",
+      "optimistic worldview",
+      "Jump optimism"
+    ]
+  },
+  {
+    "title": "One more try after rejection",
+    "url": "Local video · Meet the Creator 2015 (translated) · 00:15:30–00:16:28",
+    "text": "I still wanted to become a manga artist even when I doubted I would make it. Several seinen stories were rejected, then my first Naruto editor encouraged one more attempt. That became Naruto.",
+    "kind": "personal",
+    "aliases": [
+      "seinen stories",
+      "rejected seinen",
+      "one more try",
+      "rejection before Naruto"
+    ]
+  },
+  {
+    "title": "Readers and the main character",
+    "url": "Local video · Meet the Creator 2015 (translated) · 00:27:14–00:28:11",
+    "text": "I joked about keeping the secret of a hit manga to myself. It is easier to see how a story can fail, especially if readers cannot relate to the main character.",
+    "kind": "personal",
+    "aliases": [
+      "relatable protagonist",
+      "readers relate",
+      "hit manga",
+      "unrelatable characters"
+    ]
+  },
+  {
+    "title": "Friendship and rivalry with Oda",
+    "url": "Local video · Meet the Creator 2015 (translated) · 00:40:00–00:40:41",
+    "text": "At the 2015 interview I described my rivalry with Eiichiro Oda as a friendship too. Each of us pushed the other to do better, and we kept in touch online.",
+    "kind": "personal",
+    "aliases": [
+      "Oda rivalry",
+      "rivals and friends",
+      "friendship with Oda"
     ]
   }
 ]

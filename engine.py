@@ -264,6 +264,9 @@ def reply(name,style,sources,history,question,bundled=False):
         return current_project_reply(name,style,q)
     obvious=social(q,name) or bool(PRESENCE.fullmatch(q))
     key=hybrid.PEOPLE.get(name) if bundled else None
+    # Keep the existing multi-source interpretation path for historical profiles.
+    if key in hybrid.LIFETIMES and not obvious and (ADVICE.search(q) or re.search(r'(?i)\b(change|evolve|compare|over time)\b',q)):
+        key=None
     if key and not obvious:
         policy,hits=hybrid.route(key,q,history)
         if policy!='chat':

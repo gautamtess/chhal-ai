@@ -1,0 +1,18 @@
+# Steve Jobs prototype research
+
+The [knowledge bundle](../personalities/jobs/knowledge.json) retains the 16 original summaries in order, with their license notes, and adds 67 original summaries. Each record has its own source URL, topic and retrieval aliases. The first-person wording is a simulation. Do not present it as a quotation. The personal category keeps claims about Jobs and his work tied to the supplied evidence.
+
+## Sources and scope
+
+- [Steve Jobs Archive, Make Something Wonderful](https://book.stevejobsarchive.com/) contains interviews, talks, correspondence and an editorial timeline. The early recollections cover learning electronics, school, Atari and meeting Wozniak. The 1997 marketing presentation explains the Nike example. The Key Events section supports company milestones, family dates and the transition from NeXT back to Apple.
+- [Stanford's 2005 commencement transcript](https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says) records Jobs's account of adoption, college, work and mortality. Treat his age when he started Apple as a recollection. The [Computer History Museum timeline](https://computerhistory.org/apple-timeline/) identifies the formal partnership and Ron Wayne's role. It also covers early hardware and the Byte Shop.
+- [Pixar's history](https://www.pixar.com/our-story) documents work with Disney and the opening of Toy Story. The archive distinguishes Jobs's studio role from directing films.
+- Apple's dated announcements document the [stores](https://www.apple.com/newsroom/2001/05/15Apple-to-Open-25-Retail-Stores-in-2001/), [iPod](https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/), [iTunes Music Store](https://www.apple.com/newsroom/2003/04/28Apple-Launches-the-iTunes-Music-Store/), [Intel transition](https://www.apple.com/newsroom/2005/06/06Apple-to-Use-Intel-Microprocessors-Beginning-in-2006/), [iPhone](https://www.apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/), [App Store](https://www.apple.com/newsroom/2008/07/14iPhone-App-Store-Downloads-Top-10-Million-in-First-Weekend/), [iPad](https://www.apple.com/newsroom/2010/01/27Apple-Launches-iPad/), [iCloud](https://www.apple.com/newsroom/2011/06/06Apple-Introduces-iCloud/) and [succession](https://www.apple.com/newsroom/2011/08/24Steve-Jobs-Resigns-as-CEO-of-Apple/). Prices, transfer speeds, capacity and download counts reflect what Apple reported at the time.
+
+## Voice and limits
+
+The [behaviour bundle](../personalities/jobs/behaviour.json) retains the base style. Twenty patterns each select from five original instructions. The direct style, product demonstrations, attention to details and emphasis on selecting priorities draw on public talks. Warm greetings, listening and correction are editorial choices for this simulation. They make no claims about private conduct. A hypothetical response should be labeled as judgment. Avoid inventing personal memories, private motives or opinions about later events.
+
+## Local verification
+
+The original 16 records matched their existing fields in Git. All 83 titles and passages were unique, each under 600 characters. All 20 cue groups matched an example in the local voice selector. The local ranker returned a relevant first passage for 15 targeted prompts after alias tuning. These included the three sample questions and questions about Wozniak, the Genius Bar, Atari, iMac, iPad, Pixar leadership, resignation, electronics, fourth grade, marketing, iPhone and iCloud. Some second candidates were unrelated. These checks use known questions. Generated answers need separate evaluation.

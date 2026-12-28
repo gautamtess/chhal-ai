@@ -33,3 +33,7 @@ Thumbs.db
 /public/portraits/rick.jpg
 /public/portraits/kishimoto.jpg
 /public/portraits/gandhi.jpg
+
+# Local source media and transcripts. Keep only curated summaries in Git.
+/personalities/*/videos/
+/personalities/*.mp4
