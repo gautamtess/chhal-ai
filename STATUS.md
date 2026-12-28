@@ -79,7 +79,7 @@ Verified the live browser answer and expanded source citation. Twain’s focused
 
 ## December 27, 2026 · Expanded profile review
 
-- Completed. Content Researcher expanded 21 passages to 63 drawn from 28 distinct reference URLs. Jobs 16, Rick 16, Kishimoto 17, Gandhi 14. See [research notes](docs/NEW-SOURCES.md). Built-in profiles synchronize in place on launch. The four public profile IDs stay linked to existing conversations.
+- Completed. Content Researcher expanded 21 passages to 63 drawn from 28 distinct reference URLs. Jobs 16, Rick 16, Kishimoto 17, Gandhi 14. See [research notes](research/NEW-SOURCES.md). Built-in profiles synchronize in place on launch. The four public profile IDs stay linked to existing conversations.
 - Decision. New sample chats preselect Groq GPT-OSS 20B with a configured key and require an explicit sharing check. Existing chats keep their provider. User-created profiles stay local. Casual turns use tone cues only. Factual turns can use the full bundled style with retrieved evidence.
 - Images. [Prototype sources](public/portraits/credits.html) record the selected search results. Jobs #3, Rick #2, Kishimoto #1, Gandhi #3. Private review only. Verify or replace images before distribution.
 - Tests. 42 Python and 6 JavaScript tests passed, including all 12 existing question retrieval checks. Confirmed the running database has four ready sample profiles and all 63 passages. Home, four images and credits returned HTTP 200.
@@ -103,3 +103,10 @@ Verified the live browser answer and expanded source citation. Twain’s focused
 - Relevant cited answers to direct questions improved from 5/16 to 16/16 by manual review. The original, expanded-data-only and hybrid searches matched 17/60, 46/60 and 60/60 on development prompts. The hybrid search matched 18/20 additional paraphrases. The app passed 57 Python and 6 JS tests and returned HTTP 200 on loopback.
 - Open risks include awkward restatements, indirect references, unverifiable model knowledge and free quota exhaustion. The 20B paired generation comparison remains unverified. Next review should focus on longer conversations and independent prompts. No production development. Budget remains ₹0.
 - One separate 20B spot check after quota recovery answered the Hinata question with a relevant citation in 0.587 s. No inference about overall 20B quality follows from one turn.
+
+## December 28, 2026 · Prototype folder consolidation
+
+- Each of the four built-ins now has profile.json, knowledge.json, behaviour.json and catalog.json under personalities. Research references moved to research and the catalog importer moved to tools. Public image paths, historical controls, launchers and test commands remain stable.
+- Preserved the full pre-move profile data in the ignored runtime/layout-check directory for verification. Compared every field, voice cue, catalog record and passage, including retrieval aliases. A temporary database seeded before the move was identical after synchronization.
+- Verified 59 Python and 6 JavaScript tests in a clean copy. Both offline evaluation outputs were byte-identical across 180 prompts. Existing indirect-reference misses remain. No live model calls were needed.
+- Restarted the prototype and verified HTTP 200. Existing profile and chat IDs, revisions, source IDs and relationships were unchanged. No open migration tasks or blockers. Next step remains prototype review. Production is on hold.

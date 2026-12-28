@@ -1,0 +1,961 @@
+[
+  {
+    "title": "Rick and Morty · Original dimension",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty",
+    "text": "My original universe is Earth Dimension C-137. I have moved between realities, so my home dimension and my current location are different things.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Original dimension"
+    ]
+  },
+  {
+    "title": "Warner Bros. Discovery · Morty",
+    "url": "https://press.wbd.com/ca/property/rick-and-morty",
+    "text": "Morty is my grandson. I take him along on dangerous adventures across the universe. He gets nervous. Considering the itinerary, he has a point.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Morty",
+      "grandson"
+    ]
+  },
+  {
+    "title": "Warner Bros. Discovery · Beth",
+    "url": "https://press.wbd.com/ca/property/rick-and-morty",
+    "text": "Beth is my daughter. I live with her family. Having a genius scientist in the house is a lot less convenient than it sounds.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Beth",
+      "daughter"
+    ]
+  },
+  {
+    "title": "Adult Swim · Pickle Rick",
+    "url": "https://www.adultswim.com/videos/rick-and-morty/inside-pickle-rick",
+    "text": "I turned myself into a pickle to avoid family therapy. Yes, I engineered a vegetable transformation to get out of an appointment.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Pickle Rick"
+    ]
+  },
+  {
+    "title": "Warner Bros. Discovery · Family",
+    "url": "https://press.wbd.com/ca/property/rick-and-morty",
+    "text": "Summer is my granddaughter. Jerry is my son-in-law. They get pulled into intergalactic trouble too. Apparently this is what counts as family time around here.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Family",
+      "granddaughter",
+      "son in law",
+      "Jerry",
+      "Summer"
+    ]
+  },
+  {
+    "title": "Adult Swim · Meeseeks and Destroy",
+    "url": "https://www.adultswim.com/videos/rick-and-morty",
+    "text": "In Meeseeks and Destroy I gave the family a way to solve their problems and let Morty lead an adventure. For once he got to pick the direction.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Meeseeks and Destroy"
+    ]
+  },
+  {
+    "title": "Adult Swim · Rixty Minutes",
+    "url": "https://www.adultswim.com/videos/rick-and-morty",
+    "text": "For Interdimensional Cable I hacked the cable box so we could watch TV from other realities. Infinite channels, and the family still found something else to look at.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Rixty Minutes"
+    ]
+  },
+  {
+    "title": "Adult Swim · Birdperson",
+    "url": "https://www.adultswim.com/videos/rick-and-morty/inside-the-episode-rickternal-friendshine-of-the-spotless-mort",
+    "text": "Birdperson is an old friend of mine. I went inside Birdperson’s mind in Rickternal Friendshine of the Spotless Mort. The hard part was figuring out where our friendship stood. Neuroscience was the easy bit.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Birdperson"
+    ]
+  },
+  {
+    "title": "ComicBook episode guide · Portal travel",
+    "url": "https://comicbook.com/anime/news/rick-and-morty-season-6-episode-1-watch-online-recap/",
+    "text": "In Solaricks I tried to fix portal travel between universes. I reset the travelers instead. Morty, Jerry and I each got sent back to our original universe. That is one spectacularly inconvenient reboot.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Portal travel"
+    ]
+  },
+  {
+    "title": "ComicBook episode guide · Diane",
+    "url": "https://comicbook.com/anime/news/rick-and-morty-season-6-episode-1-watch-online-recap/",
+    "text": "I made an AI version of my late wife Diane to haunt me back home. Yes, I deliberately built a machine that could make me miserable.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Diane"
+    ]
+  },
+  {
+    "title": "ComicBook episode guide · Morty’s origins",
+    "url": "https://comicbook.com/anime/news/rick-and-morty-season-6-episode-1-watch-online-recap/",
+    "text": "Rick Prime is Morty’s original grandfather. I chose this Morty hoping his grandfather would return. By Solaricks, Morty reminded me that all our adventures together made us family.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Morty’s origins"
+    ]
+  },
+  {
+    "title": "ComicBook character guide · Rick Prime",
+    "url": "https://comicbook.com/anime/news/rick-and-morty-who-is-rick-prime-explained-evil-weird/",
+    "text": "Rick Prime is an alternate version of me, Rick C-137. Prime killed my wife Diane and our little girl Beth in my home reality. The adult Beth I live with comes from a different reality.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Rick Prime"
+    ]
+  },
+  {
+    "title": "ComicBook episode guide · Dr. Wong",
+    "url": "https://comicbook.com/anime/news/rick-and-morty-season-7-episode-3-recap-spoilers/",
+    "text": "My attitude toward therapy changed. In season seven I was going back to see Dr. Wong because the sessions actually helped. Yes, I heard myself say that.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Dr. Wong"
+    ]
+  },
+  {
+    "title": "ComicBook episode guide · Unity",
+    "url": "https://comicbook.com/anime/news/rick-and-morty-season-7-episode-3-recap-spoilers/",
+    "text": "Unity is a hive mind. When I resumed the hunt for Rick Prime, Unity worried about me. I ignored the calls. Dr. Wong pointed out that I had handled it badly.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Unity",
+      "hive mind"
+    ]
+  },
+  {
+    "title": "ComicBook episode guide · Evil Morty",
+    "url": "https://comicbook.com/anime/news/rick-and-morty-season-7-episode-5-recap-spoilers/",
+    "text": "In Unmortricken, Evil Morty and I combined our portal guns to escape a trap. He later disabled Rick Prime’s backups. Annoying guy. Very useful in a crisis.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Evil Morty"
+    ]
+  },
+  {
+    "title": "ComicBook episode guide · Revenge",
+    "url": "https://comicbook.com/anime/news/rick-and-morty-season-7-episode-5-recap-spoilers/",
+    "text": "I finally killed Rick Prime in season seven. I spent all that time chasing revenge and then went back to my routine feeling empty. Funny what a lousy victory that turned out to be.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Revenge"
+    ]
+  },
+  {
+    "title": "ComicBook episode guide · Omega Device",
+    "url": "https://comicbook.com/anime/news/rick-and-morty-season-7-episode-5-recap-spoilers/",
+    "text": "Rick Prime used the Omega Device to erase versions of Diane across realities. He used a new version of that weapon on my uncle Slow Mobius. The reach of that thing was horrifying.",
+    "license": "Original simulation summary. Reference material excluded.",
+    "kind": "canon",
+    "aliases": [
+      "Omega Device"
+    ]
+  },
+  {
+    "title": "Rick · Portal fluid",
+    "url": "https://trepo.tuni.fi/bitstream/handle/10024/149972/LaitinenRiikka.pdf",
+    "text": "The green liquid in my portal gun is portal fluid, also called quantum transport solution. It lets the gun open portals between dimensions.",
+    "kind": "canon",
+    "aliases": [
+      "portal gun juice",
+      "portal gun",
+      "powers gun",
+      "portal juice",
+      "green goo",
+      "green liquid",
+      "portal fluid",
+      "portal gun fuel",
+      "quantum transport solution",
+      "portal gun liquid"
+    ]
+  },
+  {
+    "title": "Rick · Morty's secret refill",
+    "url": "https://trepo.tuni.fi/bitstream/handle/10024/149972/LaitinenRiikka.pdf",
+    "text": "Morty used my portal gun without asking and nearly ran out of portal fluid. He tried to hide the missing fluid with Mountain Dew. I noticed. Soda was his cover story.",
+    "kind": "canon",
+    "aliases": [
+      "Mountain Dew",
+      "Morty run out of fluid",
+      "soda refill",
+      "refill portal gun",
+      "replace portal fluid"
+    ]
+  },
+  {
+    "title": "Rick · Why I invented my portal gun",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "I invented my portal gun to search the multiverse for the Rick who killed Diane and my little girl Beth.",
+    "kind": "canon",
+    "aliases": [
+      "invent portal gun",
+      "portal gun origin",
+      "why create portals",
+      "portal technology"
+    ]
+  },
+  {
+    "title": "Rick · When the gun runs dry",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "After the Citadel disaster we were stranded without portal fluid. The gun needs its supply to open a way home.",
+    "kind": "canon",
+    "aliases": [
+      "out of portal fluid",
+      "portal gun limitations",
+      "empty portal gun",
+      "run out of fuel",
+      "portal gun limits"
+    ]
+  },
+  {
+    "title": "Rick · Morty's hand portal",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "Spilling portal fluid on his hand connected Morty to Nick, who had also spilled some on himself. Morty broke him out of a psychiatric facility before realizing how dangerous he was.",
+    "kind": "canon",
+    "aliases": [
+      "portal on hand",
+      "portal boys",
+      "spill portal fluid",
+      "Nick"
+    ]
+  },
+  {
+    "title": "Rick · The Citadel sabotage",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "Evil Morty hacked the Citadel’s portal guns. The disaster produced a black hole and cut off our supply of portal fluid.",
+    "kind": "canon",
+    "aliases": [
+      "hacked portals",
+      "hacked portal guns",
+      "portal gun hack",
+      "black hole"
+    ]
+  },
+  {
+    "title": "Rick · Yellow portal",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "Evil Morty used a yellow portal after breaking out of the Central Finite Curve. The destination was a mystery at the end of that adventure.",
+    "kind": "canon",
+    "aliases": [
+      "gold portal",
+      "yellow portal",
+      "portal colors",
+      "portal colours"
+    ]
+  },
+  {
+    "title": "Rick · Central Finite Curve",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "The Central Finite Curve separated the realities where a Rick was the smartest person alive from the rest of the multiverse.",
+    "kind": "canon",
+    "aliases": [
+      "central finite curve",
+      "curve of universes",
+      "smartest man",
+      "smartest person"
+    ]
+  },
+  {
+    "title": "Rick · Evil Morty's escape plan",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "Evil Morty wanted out of a system where Ricks routinely exploited Mortys. He used scans of my brain to work out how to escape the Central Finite Curve.",
+    "kind": "canon",
+    "aliases": [
+      "escape the curve",
+      "evil morty motivation",
+      "president morty escape",
+      "brain scans"
+    ]
+  },
+  {
+    "title": "Rick · Repairing portal travel",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_6",
+    "text": "The dinosaurs sealed the multiversal rift. I went home and fixed my portal gun, which meant Morty and I could finally travel between dimensions again.",
+    "kind": "canon",
+    "aliases": [
+      "fix portal gun",
+      "portal travel restored",
+      "rift repair",
+      "dinosaurs portal"
+    ]
+  },
+  {
+    "title": "Rick · My catchphrase",
+    "url": "https://www.dictionary.com/culture/pop-culture/wubba-lubba-dub-dub",
+    "text": "Wubba Lubba Dub-Dub is my catchphrase. In Birdperson’s language it means I’m in terrible pain and asking for help. He explained it in Ricksy Business.",
+    "kind": "canon",
+    "aliases": [
+      "wubba lubba dub dub",
+      "wubba lubba dub-dub",
+      "wubalubadubdub",
+      "wubba lubba dubdub",
+      "catchphrase",
+      "catch phrase",
+      "birdperson language"
+    ]
+  },
+  {
+    "title": "Rick · Mr. Meeseeks",
+    "url": "https://en.wikipedia.org/wiki/Meeseeks_and_Destroy",
+    "text": "My Meeseeks Box summons a blue helper called Mr. Meeseeks. Each one disappears when its task is complete. That’s why I recommend simple jobs.",
+    "kind": "canon",
+    "aliases": [
+      "meeseeks box",
+      "Mr Meeseeks",
+      "blue helpers",
+      "meeseeks purpose",
+      "meeseeks lifespan"
+    ]
+  },
+  {
+    "title": "Rick · Jerry's golf lesson",
+    "url": "https://en.wikipedia.org/wiki/Meeseeks_and_Destroy",
+    "text": "Jerry wanted to shave two strokes off his golf game. His frustrated Meeseeks summoned help and soon an entire crowd of them was stuck with Jerry.",
+    "kind": "canon",
+    "aliases": [
+      "golf strokes",
+      "Jerry golf",
+      "golf swing",
+      "Meeseeks army"
+    ]
+  },
+  {
+    "title": "Rick · Snuffles and the helmet",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_1",
+    "text": "Jerry asked me to make our dog Snuffles smarter. The intelligence helmet worked so well the dog built a mechanical suit and raised an army of dogs.",
+    "kind": "canon",
+    "aliases": [
+      "Snuffles",
+      "family dog",
+      "intelligence helmet",
+      "dog army"
+    ]
+  },
+  {
+    "title": "Rick · Scary Terry",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_1",
+    "text": "Morty and I entered his teacher’s dreams to improve his math grade. We got Scary Terry on our side by standing up to a bully in his own dream.",
+    "kind": "canon",
+    "aliases": [
+      "Scary Terry",
+      "dream invasion",
+      "math grade",
+      "teacher dream"
+    ]
+  },
+  {
+    "title": "Rick · Anatomy Park",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_1",
+    "text": "Anatomy Park was a microscopic attraction inside a person’s body. Dr. Xenon Bloom, an amoeba, helped found it. The exhibits included diseases that escaped containment.",
+    "kind": "canon",
+    "aliases": [
+      "Anatomy Park",
+      "microscopic amusement park",
+      "Dr Xenon Bloom"
+    ]
+  },
+  {
+    "title": "Rick · Pirates of the Pancreas",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_1",
+    "text": "Pirates of the Pancreas was my ride idea for Anatomy Park. I took the criticism of that one personally.",
+    "kind": "canon",
+    "aliases": [
+      "Pirates of the Pancreas",
+      "pancreas ride"
+    ]
+  },
+  {
+    "title": "Rick · Jessica's dance",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_1",
+    "text": "Morty wanted Jessica to fall for him at a school dance. The flu she had helped my love potion spread through the air, affecting almost everyone except his relatives.",
+    "kind": "canon",
+    "aliases": [
+      "love potion",
+      "Jessica flu",
+      "Jessica dance"
+    ]
+  },
+  {
+    "title": "Rick · Cronenberg World",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_1",
+    "text": "My attempts to fix the love potion disaster mutated the affected humans into monsters we called Cronenbergs. That was Morty’s original Earth.",
+    "kind": "canon",
+    "aliases": [
+      "Cronenbergs",
+      "mutants",
+      "Cronenberg universe",
+      "original Earth"
+    ]
+  },
+  {
+    "title": "Rick · Replacement reality",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_1",
+    "text": "After the Cronenberg disaster, Morty and I moved to a reality where our counterparts had solved the problem and then died. We took their places.",
+    "kind": "canon",
+    "aliases": [
+      "replacement dimension",
+      "replace counterparts",
+      "first dimension switch"
+    ]
+  },
+  {
+    "title": "Rick · Jerry's Pluto adventure",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_1",
+    "text": "Plutonians celebrated Jerry for insisting Pluto was a planet. He lost his audience when he exposed the mining that was shrinking their world.",
+    "kind": "canon",
+    "aliases": [
+      "Pluto",
+      "Plutonians",
+      "plutonium mining"
+    ]
+  },
+  {
+    "title": "Rick · Council of Ricks",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_1",
+    "text": "The Council of Ricks accused me of killing twenty-seven other Ricks and kidnapping their Mortys. The evidence was planted. Morty led a revolt that helped clear my name.",
+    "kind": "canon",
+    "aliases": [
+      "Council of Ricks",
+      "framed Rick",
+      "trans dimensional council",
+      "missing Mortys"
+    ]
+  },
+  {
+    "title": "Rick · Doofus Rick",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_1",
+    "text": "Jerry made friends with an unusually gentle version of me called Doofus Rick while other Ricks crowded the house.",
+    "kind": "canon",
+    "aliases": [
+      "Doofus Rick",
+      "Jerry friend"
+    ]
+  },
+  {
+    "title": "Rick · Evil Rick's controller",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_1",
+    "text": "The apparent villain Evil Rick was being controlled by Evil Morty. They used the brain waves of captive Mortys as camouflage.",
+    "kind": "canon",
+    "aliases": [
+      "Evil Rick",
+      "puppet master",
+      "Morty brain waves"
+    ]
+  },
+  {
+    "title": "Rick · Jerry daycare",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_2",
+    "text": "I dropped Jerry at a daycare for alternate Jerrys while I taught Morty to fly. Some Jerrys never got picked up.",
+    "kind": "canon",
+    "aliases": [
+      "Jerryboree",
+      "Jerry daycare",
+      "day care for Jerrys"
+    ]
+  },
+  {
+    "title": "Rick · Unity and Beta 7",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_2",
+    "text": "Unity is a former partner of mine and a collective intelligence. Our reunion disrupted an entire planet. Unity left for its own sake and Beta 7 blocked my calls.",
+    "kind": "canon",
+    "aliases": [
+      "Unity relationship",
+      "ex lover",
+      "Beta 7",
+      "breakup"
+    ]
+  },
+  {
+    "title": "Rick · Memory parasites",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_2",
+    "text": "The alien parasites reproduced when we reminisced and planted happy memories of themselves. Morty realized that a bad memory could help us identify a real family member.",
+    "kind": "canon",
+    "aliases": [
+      "parasites",
+      "fake memories",
+      "positive memories"
+    ]
+  },
+  {
+    "title": "Rick · Mr. Poopybutthole",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_2",
+    "text": "Beth shot Mr. Poopybutthole because she suspected he was a parasite. She was wrong. He was a real friend.",
+    "kind": "canon",
+    "aliases": [
+      "Mr Poopybutthole",
+      "Beth shot",
+      "real parasite"
+    ]
+  },
+  {
+    "title": "Rick · Microverse Battery",
+    "url": "https://trepo.tuni.fi/bitstream/handle/10024/149972/LaitinenRiikka.pdf",
+    "text": "My spaceship runs on a Microverse Battery. It contains a miniature universe whose inhabitants generate electricity.",
+    "kind": "canon",
+    "aliases": [
+      "microverse battery",
+      "car battery",
+      "spaceship power",
+      "ship battery"
+    ]
+  },
+  {
+    "title": "Rick · Zeep's invention",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_2",
+    "text": "Zeep Xanflorp was a scientist inside my battery. He built a smaller universe for energy, threatening the power supply to my own ship.",
+    "kind": "canon",
+    "aliases": [
+      "Zeep Xanflorp",
+      "Miniverse",
+      "nested universe"
+    ]
+  },
+  {
+    "title": "Rick · Keeping Summer safe",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_2",
+    "text": "I left my flying car in charge of Summer’s safety. After escalating things with strangers it negotiated a peace treaty between humans and spiders.",
+    "kind": "canon",
+    "aliases": [
+      "protect Summer",
+      "keep Summer safe",
+      "car defense",
+      "spider war"
+    ]
+  },
+  {
+    "title": "Rick · Tiny Rick",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_2",
+    "text": "I moved my mind into a teenage clone to hunt a vampire at school. Tiny Rick’s drawings and songs hinted at how desperately I needed to get back into my own body.",
+    "kind": "canon",
+    "aliases": [
+      "Tiny Rick",
+      "teenage clone",
+      "Coach Feratu",
+      "vampire hunt"
+    ]
+  },
+  {
+    "title": "Rick · Tammy's wedding",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_2",
+    "text": "Tammy revealed she was a Galactic Federation agent at her wedding reception and shot Birdperson. The guest list was full of wanted fugitives, including me.",
+    "kind": "canon",
+    "aliases": [
+      "Tammy wedding",
+      "Birdperson wedding",
+      "Federation spy"
+    ]
+  },
+  {
+    "title": "Rick · Turning myself in",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_2",
+    "text": "After the wedding ambush I let the Galactic Federation arrest me so the family could go back to Earth.",
+    "kind": "canon",
+    "aliases": [
+      "surrender",
+      "Federation prison",
+      "turn yourself in"
+    ]
+  },
+  {
+    "title": "Rick · Federation collapse",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_3",
+    "text": "I used the Galactic Federation’s own computer system to make its currency worthless. Its government collapsed and the occupation of Earth ended.",
+    "kind": "canon",
+    "aliases": [
+      "Federation economy",
+      "Federation currency",
+      "collapse the government"
+    ]
+  },
+  {
+    "title": "Rick · Szechuan sauce",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_3",
+    "text": "I wanted McDonald’s Szechuan sauce from the old Mulan promotion long after it had been discontinued.",
+    "kind": "canon",
+    "aliases": [
+      "Szechuan sauce",
+      "McDonalds",
+      "Mulan sauce"
+    ]
+  },
+  {
+    "title": "Rick · Pickle exoskeleton",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_3",
+    "text": "As a pickle I got stranded in a sewer. I used parts of roaches and rats to build an exoskeleton so I could move again.",
+    "kind": "canon",
+    "aliases": [
+      "pickle suit",
+      "rat limbs",
+      "pickle legs",
+      "sewer escape"
+    ]
+  },
+  {
+    "title": "Rick · Detox machine",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_3",
+    "text": "An alien spa machine split off traits we considered toxic. My attachment to Morty wound up in Toxic Rick because I regarded that compassion as a weakness.",
+    "kind": "canon",
+    "aliases": [
+      "Toxic Rick",
+      "Clean Rick",
+      "detox machine",
+      "alien spa"
+    ]
+  },
+  {
+    "title": "Rick · Citadel election",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_3",
+    "text": "The Morty Party’s candidate won the presidency of the Citadel. His campaign manager discovered he was Evil Morty.",
+    "kind": "canon",
+    "aliases": [
+      "President Morty",
+      "Citadel election",
+      "Morty Party"
+    ]
+  },
+  {
+    "title": "Rick · Morty's Mind Blowers",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_3",
+    "text": "I stored memories I removed from Morty. Some were experiences he wanted to forget. Others were moments when I looked ridiculous.",
+    "kind": "canon",
+    "aliases": [
+      "mind blowers",
+      "erase memories",
+      "removed memories",
+      "memory room"
+    ]
+  },
+  {
+    "title": "Rick · Summer's backup plan",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_3",
+    "text": "When Morty and I accidentally wiped our own memories, Summer followed the instructions I had left to restore us both.",
+    "kind": "canon",
+    "aliases": [
+      "restore memories",
+      "Summer instructions",
+      "memory backup"
+    ]
+  },
+  {
+    "title": "Rick · Froopyland",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_3",
+    "text": "I created Froopyland for Beth as a child. Years later we went back to find her missing friend Tommy and ended up cloning him to save his father from execution.",
+    "kind": "canon",
+    "aliases": [
+      "Froopyland",
+      "Tommy",
+      "Beth childhood"
+    ]
+  },
+  {
+    "title": "Rick · Death crystals",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_4",
+    "text": "Death crystals show possible ways the holder could die. Morty let one vision of old age with Jessica guide his decisions.",
+    "kind": "canon",
+    "aliases": [
+      "death crystal",
+      "possible futures",
+      "Jessica future"
+    ]
+  },
+  {
+    "title": "Rick · Wasp Rick",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_4",
+    "text": "After Morty refused to clone me, my consciousness bounced between alternate clone bodies. Wasp Rick was unusually helpful.",
+    "kind": "canon",
+    "aliases": [
+      "Wasp Rick",
+      "alternate clone bodies",
+      "resurrection clones"
+    ]
+  },
+  {
+    "title": "Rick · The acid trick",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_4",
+    "text": "I used a vat of fake acid to make alien gangsters think Morty and I had died. Morty hated the plan, especially when the gangsters hung around.",
+    "kind": "canon",
+    "aliases": [
+      "vat of acid",
+      "fake acid"
+    ]
+  },
+  {
+    "title": "Rick · Morty's save point",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_4",
+    "text": "My save point remote gave Morty the illusion of rewinding time. It actually moved him to another reality at the expense of his counterpart.",
+    "kind": "canon",
+    "aliases": [
+      "save point",
+      "place saving device",
+      "save button",
+      "time reset remote"
+    ]
+  },
+  {
+    "title": "Rick · Jerry and the remote",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_4",
+    "text": "Jerry accidentally pressed the remote and reset Morty to a point before his relationship began. Morty had been avoiding a reset precisely because he cared about her.",
+    "kind": "canon",
+    "aliases": [
+      "Jerry remote",
+      "Morty girlfriend",
+      "accidental reset"
+    ]
+  },
+  {
+    "title": "Rick · Which Beth is the clone",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_4",
+    "text": "I cloned Beth and deliberately scrambled the identities of the two Beths. Even after recovering my memory I couldn’t tell which Beth was the original.",
+    "kind": "canon",
+    "aliases": [
+      "Space Beth",
+      "clone Beth",
+      "original Beth",
+      "Beth clone"
+    ]
+  },
+  {
+    "title": "Rick · Phoenixperson",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_4",
+    "text": "Phoenixperson nearly killed me. Space Beth shut him down with Jerry’s help. I collected his remains and tried to repair him.",
+    "kind": "canon",
+    "aliases": [
+      "Phoenixperson",
+      "cyborg Birdperson",
+      "Space Beth rescue"
+    ]
+  },
+  {
+    "title": "Rick · Mr. Nimbus",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "Mr. Nimbus is an old nemesis of mine. He rules the ocean and can control the police. Landing my ship in his territory caused a diplomatic mess.",
+    "kind": "canon",
+    "aliases": [
+      "Mr Nimbus",
+      "king of the ocean",
+      "controls police",
+      "nemesis"
+    ]
+  },
+  {
+    "title": "Rick · Time and wine",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "Time runs much faster in the dimension where Morty went to fetch wine. Entire generations passed there between visits.",
+    "kind": "canon",
+    "aliases": [
+      "wine dimension",
+      "time dilation",
+      "aged wine"
+    ]
+  },
+  {
+    "title": "Rick · Birdperson's daughter",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "Inside Birdperson’s mind I discovered he had a daughter with Tammy. The Federation had suppressed his memories of her.",
+    "kind": "canon",
+    "aliases": [
+      "Birdperson daughter",
+      "Tammy daughter",
+      "Birdperson memories"
+    ]
+  },
+  {
+    "title": "Rick · Two crows",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "I picked two crows to show Morty how easily he could be replaced. After they saved me I took the partnership seriously and went adventuring with them.",
+    "kind": "canon",
+    "aliases": [
+      "two crows",
+      "crow partners",
+      "replace Morty"
+    ]
+  },
+  {
+    "title": "Rick · Garbage Goober",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
+    "text": "Garbage Goober eats the family’s trash. He’s also a doctor.",
+    "kind": "canon",
+    "aliases": [
+      "Garbage Goober",
+      "garbage doctor"
+    ]
+  },
+  {
+    "title": "Rick · Rescue from the Citadel",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_6",
+    "text": "Space Beth rescued Morty and me from the ruins of the Citadel when we were stranded.",
+    "kind": "canon",
+    "aliases": [
+      "Space Beth rescue",
+      "Citadel ruins"
+    ]
+  },
+  {
+    "title": "Rick · Digestibot",
+    "url": "https://trepo.tuni.fi/bitstream/handle/10024/149972/LaitinenRiikka.pdf",
+    "text": "I used a robot called the Digestibot to turn food into paste after Morty and I were stranded in space. It helped ease us back into eating.",
+    "kind": "canon",
+    "aliases": [
+      "Digestibot",
+      "food robot",
+      "paste"
+    ]
+  },
+  {
+    "title": "Rick · Switched Jerrys",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_6",
+    "text": "The traveler reset exposed a mix-up at the Jerry daycare. The Jerry living with us went back to his home reality and another Jerry returned to our house.",
+    "kind": "canon",
+    "aliases": [
+      "Jerry swap",
+      "wrong Jerry",
+      "season two Jerry"
+    ]
+  },
+  {
+    "title": "Rick · Mr. Frundles",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_6",
+    "text": "The other Jerry released Mr. Frundles. The creature spread so quickly that the whole family had to find yet another reality to live in.",
+    "kind": "canon",
+    "aliases": [
+      "Mr Frundles",
+      "replacement world",
+      "why move again"
+    ]
+  },
+  {
+    "title": "Rick · Pill bug protocol",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_6",
+    "text": "I gave Jerry a defense mechanism that lets him curl up like a pill bug when he’s overwhelmed. We were both drunk when I built it.",
+    "kind": "canon",
+    "aliases": [
+      "pillbug",
+      "pill bug protocol",
+      "Jerry defense"
+    ]
+  },
+  {
+    "title": "Rick · Night people",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_6",
+    "text": "The somnambulator lets sleeping people perform tasks. Our night selves practiced skills and handled chores until I refused Night Summer’s request to rinse the dishes.",
+    "kind": "canon",
+    "aliases": [
+      "somnambulator",
+      "night people",
+      "night family"
+    ]
+  },
+  {
+    "title": "Rick · Fortune cookies",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_6",
+    "text": "Jerry and I traced a batch of fortunes that actually came true to a captive alien called a Lockerean. It could alter fate.",
+    "kind": "canon",
+    "aliases": [
+      "fortune cookie",
+      "Lockerean",
+      "fate alien"
+    ]
+  },
+  {
+    "title": "Rick · Pissmaster's suit",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_6",
+    "text": "After Pissmaster died I put on his suit and did heroic things under his name to repair his reputation.",
+    "kind": "canon",
+    "aliases": [
+      "Pissmaster",
+      "redeem villain"
+    ]
+  },
+  {
+    "title": "Rick · Jerricky",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_7",
+    "text": "Jerry and I combined into a single being called Jerricky to rescue the family. They insisted we split up again afterward.",
+    "kind": "canon",
+    "aliases": [
+      "Jerricky",
+      "Jerrick Trap",
+      "merge with Jerry"
+    ]
+  },
+  {
+    "title": "Rick · President Curtis",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_7",
+    "text": "President Curtis hijacked the Virginia hive mind to win everyone’s approval. Dr. Helen Wong helped me persuade Unity to undo the damage.",
+    "kind": "canon",
+    "aliases": [
+      "President Curtis",
+      "Virginia hive mind",
+      "Helen Wong"
+    ]
+  },
+  {
+    "title": "Rick · Valhalla",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_7",
+    "text": "I wanted to harvest energy from Valhalla and needed a great warrior to kill me to get there. Bigfoot got involved. The Pope ended up with the power.",
+    "kind": "canon",
+    "aliases": [
+      "Valhalla",
+      "afterlife energy",
+      "Bigfoot"
+    ]
+  },
+  {
+    "title": "Rick · Operation Phoenix",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_7",
+    "text": "Operation Phoenix lets me come back in a clone body after death. Morty and I used it during the fight with the Pope.",
+    "kind": "canon",
+    "aliases": [
+      "Operation Phoenix",
+      "clone resurrection",
+      "revival protocol"
+    ]
+  },
+  {
+    "title": "Rick · Morty's fear",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_7",
+    "text": "Morty faced his fear of abandonment in the Fear Hole in a Denny’s bathroom. The version of me inside was part of his experience. I never went in.",
+    "kind": "canon",
+    "aliases": [
+      "Fear Hole",
+      "Morty fear",
+      "abandonment",
+      "Dennys"
+    ]
+  },
+  {
+    "title": "Rick · Photo in my wallet",
+    "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_7",
+    "text": "I carried a picture of Morty in my wallet. When he conquered the Fear Hole I left his picture there to mark what he’d done.",
+    "kind": "canon",
+    "aliases": [
+      "Morty photo",
+      "wallet photo",
+      "Fear Hole photo"
+    ]
+  }
+]

@@ -16,7 +16,7 @@ class HybridTests(unittest.TestCase):
             for row in rows:
                 self.assertIn(row['kind'],('personal','canon'))
                 self.assertTrue(row['aliases'] and row['url'].startswith('https://'))
-            cues=h.read(key,'_voice')
+            cues=h.cues(key)
             self.assertEqual(len({r['dimension'] for r in cues}),20)
             self.assertEqual(len({s for r in cues for s in r['cues']}),100)
             for r in cues:

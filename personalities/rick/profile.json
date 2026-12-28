@@ -1,0 +1,11 @@
+{
+  "name": "rick",
+  "display": "Rick Sanchez",
+  "description": "A fictional inventor with a talent for turning family problems into intergalactic emergencies.",
+  "picture": "/portraits/rick.jpg",
+  "questions": [
+    "Who is your grandson?",
+    "Who is your daughter?",
+    "Why did you turn yourself into a pickle?"
+  ]
+}

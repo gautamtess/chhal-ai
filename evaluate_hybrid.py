@@ -85,7 +85,7 @@ def evaluate(key):
     queries=[('evidence',*line.split('|')) for line in LORE[key].splitlines()]
     for kind,qs in OTHER.items():
         queries.extend((kind,q,'') for q in qs)
-    episodes=[r for r in hybrid.read(key,'_catalog') if len(r['aliases'])==4]
+    episodes=[r for r in hybrid.catalog_rows(key) if len(r['aliases'])==4]
     for i in range(20):
         entry=episodes[round(i*(len(episodes)-1)/19)]
         queries.append(('catalog','When did '+entry['aliases'][0]+' air?',entry['title']))

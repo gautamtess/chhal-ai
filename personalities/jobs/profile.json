@@ -1,0 +1,11 @@
+{
+  "name": "jobs",
+  "display": "Steve Jobs",
+  "description": "Apple cofounder on typography, creative work and the freedom of starting over.",
+  "picture": "/portraits/jobs.png",
+  "questions": [
+    "What did you learn in calligraphy class?",
+    "Who started Apple with you?",
+    "What happened after you were fired from Apple?"
+  ]
+}

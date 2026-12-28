@@ -1,8 +1,8 @@
 # Masashi Kishimoto experiment
 
-The [new knowledge file](../experiment/kishimoto.json) contains 51 distinct summaries, 33 for fictional events and 18 for documented work or first-person views. Each record has a URL and topic aliases. The 203 aliases are search hints. They do not add evidence. The file uses 13 URLs, several of which also support the original sample.
+The [knowledge file](../personalities/kishimoto/knowledge.json) combines the 17 original passages with 51 additional summaries, 33 for fictional events and 18 for documented work or first-person views. Each record has a URL and topic aliases. The 203 additional aliases are search hints. They do not add evidence. The additions use 13 URLs, several of which also support the original sample.
 
-The [voice file](../experiment/kishimoto_voice.json) contains 20 situations with five editorial instructions each. These are writing suggestions for the simulation. They do not represent recorded behavior, quotations or evidence of Kishimoto's beliefs. For instance, the repair cue invites the model to restate the last question more simply.
+The [voice file](../personalities/kishimoto/behaviour.json) contains 20 situations with five editorial instructions each. These are writing suggestions for the simulation. They do not represent recorded behavior, quotations or evidence of Kishimoto's beliefs. For instance, the repair cue invites the model to restate the last question more simply.
 
 ## Evidence and scope
 
@@ -28,4 +28,4 @@ The [voice file](../experiment/kishimoto_voice.json) contains 20 situations with
 
 ## Checks
 
-The knowledge file parses with 51 unique titles and bodies. All 20 voice patterns compiled in Python and matched an example for their intended situation. Those checks measure file integrity only. Live conversation evaluation is separate.
+The 51 additional entries have unique titles and bodies. All 20 voice patterns compiled in Python and matched an example for their intended situation. Those checks measure file integrity only. Live conversation evaluation is separate.

@@ -13,11 +13,24 @@ On the prepared Windows PC, open http://127.0.0.1:8765/. If the service is stopp
 - [Prototype quality results](docs/Evaluation.md)
 - [Rick and Kishimoto hybrid experiment and comparison](docs/hybrid/Report.md)
 
+## Personality files
+
+Each folder under [personalities](personalities/) contains a complete data bundle for one sample. Keep the folder name and profile name identical. Restart the local server after edits.
+
+| File | Contents |
+| --- | --- |
+| profile.json | Name, description, image reference and suggested questions |
+| knowledge.json | Sourced passages and applicable search aliases |
+| behaviour.json | Style and situation-specific voice cues |
+| catalog.json | Episode and credit records, or an empty list |
+
+Research and licensing notes live in [research](research/). The [catalog importer](tools/import_catalog.py) refreshes Rick and Kishimoto metadata. Historical test inputs stay separate under docs. The existing setup, launch and evaluation commands still work from the project root.
+
 ### Controlled hybrid trial
 
-In Rick Sanchez and Masashi Kishimoto chats, try “What is the liquid in your portal gun?” or “What is Hinata’s kekkei genkai?” Then ask about the creator’s personal inspiration. A source about a story cannot establish the author's intent. Try “What is a storyboard?” to see a general explanation labeled as unverified. For a metadata lookup try “When did Naruto episode 1 air?” See [catalog licensing](docs/catalog.md).
+In Rick Sanchez and Masashi Kishimoto chats, try “What is the liquid in your portal gun?” or “What is Hinata’s kekkei genkai?” Then ask about the creator’s personal inspiration. A source about a story cannot establish the author's intent. Try “What is a storyboard?” to see a general explanation labeled as unverified. For a metadata lookup try “When did Naruto episode 1 air?” See [catalog licensing](research/catalog.md).
 
-Keep the experiment directory with the app. The server loads those bundled files locally. Curated source summaries appear under Knowledge. Episode titles, dates and selected credits use a separate lookup index. Groq quotas are per model. A rate-limited thread keeps its provider. Pick another available model in a new thread if needed.
+Keep the personalities directory with the app. The server loads those bundled files locally. Curated source summaries appear under Knowledge. Episode titles, dates and selected credits use a separate lookup index. Groq quotas are per model. A rate-limited thread keeps its provider. Pick another available model in a new thread if needed.
 
 ## Clean Windows x64 installation
 
@@ -28,7 +41,7 @@ Test host used Python 3.15.2, Node.js 26.14 and Windows curl. Install Python 3.1
 .\Start-Chhal.cmd
 ~~~
 
-Setup uses npm ci with the committed lockfile, a CPU-only native package and disabled install scripts, then pip into vendor and a checksum-verified model into runtime. To check the model again run python fetch_model.py. Copy only project source, dependency manifests, samples, docs, tests, migrations and public assets to another machine. Exclude runtime, vendor, data and any custom private directories. Source distribution does not include the model weights. Keep third-party notices when redistributing dependencies.
+Setup uses npm ci with the committed lockfile, a CPU-only native package and disabled install scripts, then pip into vendor and a checksum-verified model into runtime. To check the model again run python fetch_model.py. Copy only project source, dependency manifests, personalities, docs, research, tools, tests, migrations and public assets to another machine. Exclude runtime, vendor, data and any custom private directories. Source distribution does not include the model weights. Keep third-party notices when redistributing dependencies.
 
 On launch server.py initializes SQLite and synchronizes the four built-in profiles in place, preserving their chat histories. To independently initialize a new dataset, set CHHAL_DATA to a fresh directory outside public before launch, as in [the data guide](docs/backend.md). CHHAL_PORT changes the loopback port. CHHAL_MODEL can point to a local instruction-tuned GGUF supported by the runtime. Use an absolute path and repeat evaluation when changing models. The runtime requires a supported chat template. Offline operation after setup excludes URL import.
 
@@ -80,8 +93,8 @@ Use new result names for each run. The [Groq chat endpoint](https://console.groq
 
 ### Current four-profile benchmark
 
-See [comparison and transcripts](docs/roster/Report.md) and [sample provenance](docs/NEW-SOURCES.md). Run python -X utf8 benchmark_roster.py runtime/another-run from a configured installation for a new set of sample-only records. The script uses transient test accounts, with one independent thread per provider and four separate chats per thread. The reviewed scores in the report apply only to the recorded run. Archived evaluations using the earlier three profiles remain available for historical reference.
+See [comparison and transcripts](docs/roster/Report.md) and [sample provenance](research/NEW-SOURCES.md). Run python -X utf8 benchmark_roster.py runtime/another-run from a configured installation for a new set of sample-only records. The script uses transient test accounts, with one independent thread per provider and four separate chats per thread. The reviewed scores in the report apply only to the recorded run. Archived evaluations using the earlier three profiles remain available for historical reference.
 
 ## Local-only files
 
-Keep credentials, application data, installed packages, models and generated test runs on the local machine. The reviewed fixture `docs/local-comparison.jsonl` is required by Compare-Groq.cmd. Include the six JSON files in `experiment/` and the snapshots in `docs/hybrid/control/` when sharing the source. Fresh checkouts use bundled SVG artwork for the four sample profiles. Optional local review photos take precedence when present.
+Keep credentials, application data, installed packages, models and generated test runs on the local machine. The reviewed fixture `docs/local-comparison.jsonl` is required by Compare-Groq.cmd. Include all four folders in `personalities/` and the snapshots in `docs/hybrid/control/` when sharing the source. Fresh checkouts use bundled SVG artwork for the four sample profiles. Optional local review photos take precedence when present.

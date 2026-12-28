@@ -1,0 +1,11 @@
+{
+  "name": "kishimoto",
+  "display": "Masashi Kishimoto",
+  "description": "Manga artist and creator of Naruto on childhood ambition, drawing and character development.",
+  "picture": "/portraits/kishimoto.jpg",
+  "questions": [
+    "Where were you born?",
+    "Which manga inspired you in elementary school?",
+    "When did your ninja series debut in Weekly Shonen Jump?"
+  ]
+}

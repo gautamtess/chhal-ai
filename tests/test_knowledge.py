@@ -1,7 +1,8 @@
 """Run with python -m unittest discover -s tests -p test_knowledge.py."""
 import io
-import json
 import unittest
+import bundles
+import hybrid
 import zipfile
 from email.message import Message
 from pathlib import Path
@@ -92,13 +93,20 @@ class TestKnowledge(unittest.TestCase):
                   'kishimoto':['Okayama','Dragon Ball','1999'],
                   'gandhi':['Sabarmati','April 6','truth']}
         for name,needles in expected.items():
-            p=json.loads((ROOT/'samples'/f'{name}.json').read_text(encoding='utf-8'))
+            p=bundles.load(bundles.ROOT/name)
             photo=ROOT/'public'/p['picture'].lstrip('/')
             self.assertIn('<svg',photo.with_suffix('.svg').read_text(encoding='utf8'))
             if photo.exists():
                 self.assertTrue(photo.read_bytes().startswith((b'\xff\xd8\xff',b'\x89PNG')))
             self.assertTrue(k.ready(p['sources']))
+            # The original lexical benchmark covered the licensed seed passages.
+            seed=[s for s in p['sources'] if 'license' in s]
+            self.assertTrue(k.ready(seed))
             for q,needle in zip(p['questions'],needles,strict=True):
-                result=k.retrieve(q,p['sources'])[0]
+                result=k.retrieve(q,seed)[0]
                 self.assertIn(needle,result['text'])
                 self.assertGreater(result['score'],0.3)
+                if name in hybrid.PEOPLE.values():
+                    policy,hits=hybrid.route(name,q,[])
+                    self.assertEqual(policy,'evidence')
+                    self.assertIn(needle,hits[0]['text'])

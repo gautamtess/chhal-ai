@@ -9,6 +9,7 @@ import secrets
 import sqlite3
 import time
 import model
+import bundles
 from contextlib import closing
 from http.cookies import SimpleCookie, CookieError
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -16,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / 'public'
-SAMPLES = ROOT / 'samples'
+SAMPLES = bundles.ROOT
 DATA = Path(os.getenv('CHHAL_DATA') or ROOT / 'data').resolve()
 PORT = int(os.getenv('CHHAL_PORT', '8765'))
 MONTH = 30*86400
@@ -146,17 +147,15 @@ def init():
         db.execute('begin immediate')
         purge(db)
         # Retire bundled fixtures only. ON DELETE SET NULL keeps private transcripts readable.
-        if all((SAMPLES/(key+'.json')).is_file() for key in ('jobs','gandhi','rick','kishimoto')):
+        if all((SAMPLES/key/'profile.json').is_file() for key in ('jobs','gandhi','rick','kishimoto')):
             db.execute("delete from profiles where owner is null and name in ('curie','lincoln','twain')")
-        for path in sorted(SAMPLES.glob('*.json')):
-            p = json.loads(path.read_text(encoding='utf-8-sig'))
+        for p in bundles.profiles(SAMPLES):
             row = db.execute('select * from profiles where name=?',(p['name'],)).fetchone()
             fields = (p['display'],p['description'],p['style'],p['picture'],json.dumps(p.get('questions',[])))
-            material = [(s['title'],s['url']+' · '+s['license'],s['text']) for s in p['sources']]
-            if p['name'] in ('kishimoto','rick'):
-                import hybrid
-                material.extend((s['title'],s['url']+' · '+s['kind']+' · Original summary',s['text'])
-                                for s in hybrid.read(p['name']))
+            material = []
+            for source in p['sources']:
+                credit = source.get('license') or source['kind']+' · Original summary'
+                material.append((source['title'],source['url']+' · '+credit,source['text']))
             if row:
                 if row['owner'] is not None:
                     raise RuntimeError('A user profile conflicts with a sample name.')

@@ -1,0 +1,11 @@
+{
+  "name": "gandhi",
+  "display": "Mohandas Karamchand Gandhi",
+  "description": "An advocate of nonviolent resistance on truth, self-discipline and the Salt March.",
+  "picture": "/portraits/gandhi.jpg",
+  "questions": [
+    "Where did your Salt March begin?",
+    "When did you break the salt law?",
+    "What does satyagraha mean?"
+  ]
+}

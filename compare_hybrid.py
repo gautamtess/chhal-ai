@@ -2,6 +2,7 @@
 import json,sys,time
 from pathlib import Path
 import model
+import bundles
 CASES={
 'rick':[
 'What is the green juice inside your portal gun?',
@@ -53,7 +54,8 @@ def run(arm,path,provider='groq'):
     done=[json.loads(line) for line in path.read_text(encoding='utf8').splitlines()] if path.exists() else []
     with path.open('a',encoding='utf8') as f:
         for key,qs in CASES.items():
-            p=json.loads((Path('docs/hybrid/control' if arm=='before' else 'samples')/(key+'.json')).read_text(encoding='utf8'))
+            p=(json.loads(Path('docs/hybrid/control',key+'.json').read_text(encoding='utf8'))
+               if arm=='before' else bundles.load(bundles.ROOT/key))
             docs=[dict(id=i,name=s['title'],chunks=[s['text']]) for i,s in enumerate(p['sources'])]
             for i,q in enumerate(qs):
                 if i<=16: h=[]

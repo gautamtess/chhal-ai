@@ -217,7 +217,7 @@ class HTTPTests(unittest.TestCase):
 
     def test_cloud_consent_threads_and_private_profiles(self):
         pid=self.create()
-        with patch.object(server,'SAMPLES',server.ROOT/'samples'):
+        with patch.object(server,'SAMPLES',server.ROOT/'personalities'):
             server.init()
         sample=next(p for p in self.a('state')['profiles'] if p['sample'])
         private=self.a('newChat',id=pid)['chats'][-1]['id']
@@ -243,7 +243,7 @@ class HTTPTests(unittest.TestCase):
         p=self.a('state')['profiles'][0]
         c=self.a('newChat',id=p['id'])['chats'][0]
         self.a('send',id=c['id'],content='Hello')
-        with patch.object(server,'SAMPLES',server.ROOT/'samples'):
+        with patch.object(server,'SAMPLES',server.ROOT/'personalities'):
             server.init()
         state=self.a('state')
         self.assertEqual({p['name'] for p in state['profiles']},{'jobs','rick','kishimoto','gandhi'})
@@ -252,7 +252,7 @@ class HTTPTests(unittest.TestCase):
         self.a('send',403,id=c['id'],content='Hello')
 
     def test_sample_update_preserves_chat(self):
-        with patch.object(server,'SAMPLES',server.ROOT/'samples'):
+        with patch.object(server,'SAMPLES',server.ROOT/'personalities'):
             server.init()
             p=self.a('state')['profiles'][0]
             cid=self.a('newChat',id=p['id'])['chats'][0]['id']
@@ -269,7 +269,7 @@ class HTTPTests(unittest.TestCase):
             self.assertEqual(state['chats'][0]['messages'][0]['content'],'Hello')
 
     def test_read_only_samples(self):
-        with patch.object(server,'SAMPLES',server.ROOT/'samples'):
+        with patch.object(server,'SAMPLES',server.ROOT/'personalities'):
             server.init()
             server.init()
         profiles = self.a('state')['profiles']

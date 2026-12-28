@@ -1,7 +1,6 @@
 """Routing specifications independent of generative wording."""
-import json
+import bundles
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 import engine
 from knowledge import chunks
@@ -10,8 +9,7 @@ class IntentTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.people=[]
-        for f in (Path(__file__).resolve().parents[1]/'samples').glob('*.json'):
-            p=json.loads(f.read_text(encoding='utf-8-sig'))
+        for p in bundles.profiles():
             docs=[dict(id=i,name=s['title'],chunks=chunks(s['text'])) for i,s in enumerate(p['sources'])]
             cls.people.append((p,docs))
 

@@ -1,4 +1,4 @@
-Current roster and factual references are in [New sample sources](NEW-SOURCES.md). Curie, Lincoln and Twain below are historical evaluation fixtures only.
+Current roster and factual references are in [New sample sources](../research/NEW-SOURCES.md). Curie, Lincoln and Twain below are historical evaluation fixtures only.
 
 # Knowledge and sample provenance
 
@@ -6,7 +6,7 @@ Current roster and factual references are in [New sample sources](NEW-SOURCES.md
 
 From the project root, with Python on PATH, run `python -m pip install --only-binary=:all: --target vendor pypdf==7.4.2`. [pypdf](https://pypi.org/project/pypdf/) is BSD-3-Clause. The remaining extractors use Python's standard library. Run `python -m unittest discover -s tests -p test_knowledge.py -v` to test a generated PDF, a DOCX body, TXT, Markdown, simulated network responses, rejection cases, retrieval and sample prompts. No model download is needed for these tests.
 
-Starting the server seeds the four public samples from `samples/*.json` on a fresh database. Restarts skip existing profiles. For an independent seed run, select a new empty CHHAL_DATA directory outside public/ before starting the server. No Internet connection is required to seed profiles or view portraits. Never put private documents into sample fixtures.
+Starting the server seeds the four public samples from `personalities/<name>/` on a fresh database. Restarts synchronize changed samples and skip unchanged profiles. For an independent seed run, select a new empty CHHAL_DATA directory outside public/ before starting the server. No Internet connection is required to seed profiles or view portraits. Never put private documents into sample fixtures.
 
 ## Source handling
 

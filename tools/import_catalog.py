@@ -6,7 +6,7 @@ from urllib.request import Request, urlopen
 import json
 import time
 
-HERE = Path(__file__).resolve().parent
+PERSONALITIES = Path(__file__).resolve().parents[1] / 'personalities'
 SHOWS = {495: "Naruto", 488: "Naruto Shippuden",
          23796: "Boruto", 216: "Rick and Morty"}
 
@@ -76,7 +76,7 @@ def build():
     for key, shows in [("kishimoto", [495, 488, 23796]), ("rick", [216])]:
         rows = [row for show in shows for row in entries(show)]
         assert len({r["text"] for r in rows}) == len(rows)
-        path = HERE / f"{key}_catalog.json"
+        path = PERSONALITIES / key / "catalog.json"
         path.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n",
                         encoding="utf8", newline="\n")
         print(path.name, len(rows), flush=True)

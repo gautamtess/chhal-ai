@@ -3,13 +3,12 @@ import json
 import re
 import unicodedata
 from functools import lru_cache
-from pathlib import Path
+import bundles
 
 from knowledge import terms, retrieve
 from intents import social
 import model
 
-ROOT = Path(__file__).resolve().parent
 PEOPLE = {'Rick Sanchez':'rick', 'Masashi Kishimoto':'kishimoto'}
 
 def normalize(text):
@@ -19,28 +18,23 @@ def normalize(text):
     return re.sub(r'\bkekei\b','kekkei',text).replace('hyuuga','hyuga')
 
 @lru_cache
-def read(key,suffix=''):
-    return json.loads((ROOT/'experiment'/f'{key}{suffix}.json').read_text(encoding='utf8-sig'))
+def records(key):
+    return bundles.component(bundles.ROOT/key, 'knowledge')
 
 @lru_cache
-def records(key):
-    base=json.loads((ROOT/'samples'/f'{key}.json').read_text(encoding='utf8'))
-    items=[]
-    extra={'Beth':['daughter'],'Morty':['grandson'],'Family':['granddaughter','son in law','Jerry','Summer'],
-           'Unity':['hive mind'],'Parenthood':['fatherhood','parenthood'],
-           'Early life':['born','birthplace'],'Early inspiration':['manga inspiration'],
-           'Serialization':['your work','your stuff','your manga']}
-    for s in base['sources']:
-        tag=s['title'].split(' · ')[-1]
-        items.append(dict(s,kind='personal' if key=='kishimoto' else 'canon',aliases=[tag,*extra.get(tag,[])]))
-    return items+read(key)
+def cues(key):
+    return bundles.component(bundles.ROOT/key, 'behaviour')['cues']
+
+@lru_cache
+def catalog_rows(key):
+    return bundles.component(bundles.ROOT/key, 'catalog')
 
 def voice(key,q,history):
     if key=='rick' and normalize(q) in ('wubba lubba dub dub','wubba lubba dubdub','wubalubadubdub'):
         return 'Recognize the playful use of your catchphrase as a greeting. React with dry wit. Do not explain or invent a meaning.'
     if re.search(r'(?i)\b(?:just listen|no advice|stop asking)\b',q):
         return 'Acknowledge the feeling and leave space. No advice, questions, sarcasm or jokes.'
-    for cue in read(key,'_voice'):
+    for cue in cues(key):
         if re.search(cue['pattern'],q,re.I):
             choices=cue['cues']
             return choices[(len(history)//2)%len(choices)]
@@ -77,7 +71,7 @@ def catalog(key,q):
 
 @lru_cache
 def catalog_index(key):
-    return [(r,[normalize(a) for a in r['aliases']]) for r in read(key,'_catalog')]
+    return [(r,[normalize(a) for a in r['aliases']]) for r in catalog_rows(key)]
 
 GENERAL=re.compile(r'\b(gravity|inertia|mass|velocity|density|ice|evaporation|photosynthesis|rainbow|eclipse|solar system|planet|orbit|magnetism|thermodynamics|entropy|speed of light|relativity|friction|sound waves|electricity|atoms?|molecules?|black holes?|stars?|lightning|water cycle|storyboards?|perspective|vanishing point|shading|hatching|composition|foreshortening|line art|comic panels?|dialogue|protagonist|antagonist|plot twist|metaphor|simile|animation|storytelling|manga|onomatopoeia|colour theory|color theory|pacing|narrator|adjectives?|fractions?|triangles?|prime numbers?)\b')
 SENSITIVE=re.compile(r'\b(?:you|your|yours|he|his|she|her|they|their|my|me|we|our|rick|morty|naruto|boruto|hinata|kishimoto|today|current|latest|price|war|medicine|diagnosis|treatment|financial|legal|weapon|poison|hack|dose|drug|invented|favourite|favorite|inspiration|opinion|confirmed|upcoming|rumor|rumour)\b')

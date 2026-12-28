@@ -1,6 +1,6 @@
 # Rick Sanchez research notes
 
-The prototype adds 68 distinct short summaries to the original seventeen. The additions are all fictional canon, including the first-person recollections of a fictional character. Only the summaries and links are stored. Interpretations, performances and timing of a joke can vary. These passages reflect selected stories through season seven and include spoilers.
+The [knowledge file](../personalities/rick/knowledge.json) adds 68 distinct short summaries to the original seventeen. The additions are all fictional canon, including the first-person recollections of a fictional character. Only the summaries and links are stored. Interpretations, performances and timing of a joke can vary. These passages reflect selected stories through season seven and include spoilers.
 
 ## Sources and scope
 
@@ -20,6 +20,6 @@ The summaries retell fictional events in original wording. Alias terms support i
 
 ## Voice and checks
 
-The separate voice file contains twenty editorial situations, each with five original instructions. The instructions guide phrasing only. Respect boundaries and corrections before responding to casual greetings. A first-person sentence about an experience still needs evidence. Voice examples are neither dialogue transcripts nor factual records.
+The [behaviour file](../personalities/rick/behaviour.json) contains twenty editorial situations, each with five original instructions. The instructions guide phrasing only. Respect boundaries and corrections before responding to casual greetings. A first-person sentence about an experience still needs evidence. Voice examples are neither dialogue transcripts nor factual records.
 
 Checked unique titles and bodies in the 68 entries, nonempty alias lists, source URL fields, Python regex compilation and 100 distinct voice instructions. These structural checks do not measure dialogue quality or verify production rights.
