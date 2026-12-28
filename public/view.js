@@ -39,7 +39,7 @@ export function tool(label,action,id,glyph,arg=''){
 export const labels={public:'Public',visible:'Private · Visible', hidden:'Private · Hidden'}
 export function chatProvider(chat,profile,ready){
  if(chat.messages.length) return chat.messages.at(-1).provider||'local'
- return profile?.sample&&ready?'groq':'local'
+ return (profile?.cloudAllowed??profile?.sample)&&ready?'groq':'local'
 }
 export function portrait(p,cls='avatar'){
  const url = p?.picture || ''

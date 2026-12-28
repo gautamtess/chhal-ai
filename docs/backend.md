@@ -35,3 +35,9 @@ python -m unittest discover -s tests -p test_server.py -v
 ```
 
 These tests use real loopback HTTP, a temporary SQLite file and a dynamically selected port. A spy isolates inference in deterministic server tests so revocation, login expiry and generation failures can be triggered during a request. They do not measure model accuracy. The separate quality evaluation covers real inference.
+
+## Account-specific Groq keys
+
+The signed-in participant owns the credential used for inference. The API accepts a key for validation and storage through saveGroqKey. It returns only a readiness flag. The test and remove actions apply to the authenticated account. Removal or account deletion clears the saved credential. Recovery does not restore it. In-flight calls can complete. Groq rate limits never trigger provider or key substitution.
+
+The Windows prototype uses [user-scoped DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) with the account email as additional entropy. SQLite stores the protected bytes. Application accounts are isolated by the server. People with access to the same Windows login and database may be able to decrypt those bytes outside the application. Use separate Windows logins for untrusted users and protect backups. Moving the database to another Windows account can require re-entering a key. The command-line comparison utilities have separate legacy credentials. Never include a plaintext .env file with a distribution.

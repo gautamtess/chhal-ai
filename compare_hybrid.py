@@ -67,7 +67,7 @@ def run(arm,path,provider='groq'):
                     for trial in range(6):
                         try:
                             start=time.perf_counter()
-                            with model.provider(provider) as stats:
+                            with model.provider(provider,api_key=model.groq_key() if provider!='local' else None) as stats:
                                 a=engine.reply(p['display'],p['style'],docs,h,q,True)
                             break
                         except RuntimeError as exc:

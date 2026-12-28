@@ -261,6 +261,95 @@ class HTTPTests(unittest.TestCase):
         self.b('send',401,id=cid,content='Where?')
         self.assertEqual(self.b('login',**self.b.credentials)['chats'][0]['messages'],[])
 
+    def test_groq_account_isolation(self):
+        pid=self.create('public')
+        self.a('save',id=pid,visibility='public',cloudPolicy='all',**PROFILE)
+        self.b('signup',**self.b.credentials)
+        opts=dict(provider='groq',cloudConsent=True,content='Hi')
+        ca=self.a('newChat',id=pid)['chats'][0]['id']
+        cb=self.b('newChat',id=pid)['chats'][0]['id']
+        seen=[]
+        def reply(*args):
+            seen.append(server.model._credential.get())
+            return dict(content='Hello',mode='social',citations=[])
+        self.spy.reply.side_effect=reply
+        with patch.object(server.model,'groq_key',side_effect=AssertionError('shared credential')), \
+             patch.object(server.model,'validate_key') as validate:
+            state=self.a('saveGroqKey',apiKey='owner-key-secret')
+            self.assertTrue(state['groqReady'])
+            self.assertNotIn('owner-key-secret',json.dumps(state))
+            self.assertFalse(self.b('state')['groqReady'])
+            self.b('send',400,id=cb,**opts)
+            self.b('testGroqKey',400)
+            self.b('saveGroqKey',apiKey='participant-key-secret')
+            self.b('testGroqKey')
+            validate.assert_called_with('participant-key-secret')
+            self.b('send',id=cb,**opts)
+            self.a('send',id=ca,**opts)
+            self.b('send',403,id=ca,**opts)
+            validate.side_effect=RuntimeError('Groq rejected the key.')
+            self.b('saveGroqKey',400,apiKey='rejected-key')
+            self.b('send',id=cb,**opts)
+            validate.side_effect=None
+            self.b('saveGroqKey',apiKey='replacement-key')
+            self.b('send',id=cb,**opts)
+            self.b('removeGroqKey')
+            self.b('send',400,id=cb,**opts)
+            self.a('send',id=ca,**opts)
+        self.assertEqual(seen,['participant-key-secret','owner-key-secret','participant-key-secret',
+                               'replacement-key','owner-key-secret'])
+        with closing(server.connect()) as db:
+            row=db.execute('select * from groq_keys').fetchone()
+            self.assertNotIn(b'owner-key-secret',row['ciphertext'])
+            with self.assertRaises(RuntimeError):
+                server.key_store.unlock(self.b.credentials['email'],row['ciphertext'])
+        self.a('deleteProfile',id=pid)
+        self.a('deleteAccount',password=PASSWORD)
+        self.assertFalse(self.a('recover',**self.a.credentials)['groqReady'])
+
+    def test_custom_profile_cloud_permissions(self):
+        pid = self.create('public')
+        self.b('signup',**self.b.credentials)
+        def access(client):
+            return client('state')['profiles'][0]['cloudAllowed']
+        self.assertTrue(access(self.a))
+        self.assertFalse(access(self.b))
+        self.b('save',403,id=pid,cloudPolicy='all',**PROFILE)
+        self.a('save',400,id=pid,cloudPolicy='invalid',**PROFILE)
+        cid=self.b('newChat',id=pid)['chats'][0]['id']
+        opts=dict(id=cid,provider='groq',content='Where were you raised?',cloudConsent=True)
+        self.b('send',403,**opts)
+        self.a('save',id=pid,visibility='public',cloudPolicy='all',**PROFILE)
+        self.assertTrue(access(self.b))
+        self.b('send',400,**dict(opts,cloudConsent=False))
+        with patch.object(server.model,'groq_key',return_value=''):
+            self.b('send',400,**opts)
+        self.spy.reply.assert_not_called()
+        with patch.object(server.model,'validate_key'):
+            self.b('saveGroqKey',apiKey='test')
+            self.b('send',**opts)
+            self.assertFalse(self.spy.reply.call_args.args[-1])
+            self.b('send',400,**dict(opts,provider='local'))
+            self.b('send',400,**dict(opts,cloudConsent=False))
+            self.a('save',id=pid,visibility='public',cloudPolicy='local',**PROFILE)
+            self.a('save',id=pid,visibility='public',**PROFILE)
+            self.assertFalse(access(self.a))
+            self.b('send',403,**opts)
+            self.assertEqual(len(self.b('state')['chats'][0]['messages']),2)
+            other=self.a('newChat',id=pid)['chats'][0]['id']
+            self.a('send',403,**dict(opts,id=other))
+            self.spy.reply.assert_called_once()
+            self.a('send',id=other,content='Hello',provider='local')
+
+    def test_custom_owner_model_choice(self):
+        pid=self.create()
+        with patch.object(server.model,'validate_key'):
+            self.a('saveGroqKey',apiKey='test')
+            for provider in server.model.GROQ_MODELS:
+                cid=self.a('newChat',id=pid)['chats'][-1]['id']
+                state=self.a('send',id=cid,content='Hello',provider=provider,cloudConsent=True)
+                self.assertEqual(state['chats'][-1]['messages'][-1]['provider'],provider)
+
     def test_cloud_consent_threads_and_private_profiles(self):
         pid=self.create()
         with patch.object(server,'SAMPLES',server.ROOT/'personalities'):
@@ -269,12 +358,13 @@ class HTTPTests(unittest.TestCase):
         private=self.a('newChat',id=pid)['chats'][-1]['id']
         cid=self.a('newChat',id=sample['id'])['chats'][-1]['id']
         opts=dict(provider='groq',content='Hello',cloudConsent=True)
-        self.a('send',403,id=private,**opts)
+        self.a('send',400,id=private,provider='groq',content='Hello')
         self.a('send',400,id=cid,provider='groq',content='Hello')
         with patch.object(server.model,'groq_key',return_value=''):
             self.a('send',400,id=cid,**opts)
         self.spy.reply.assert_not_called()
-        with patch.object(server.model,'groq_key',return_value='test-token'):
+        with patch.object(server.model,'validate_key'):
+            self.a('saveGroqKey',apiKey='test-token')
             state=self.a('send',id=cid,**opts)
             self.assertNotIn('test-token',json.dumps(state))
             self.assertEqual(state['chats'][-1]['messages'][-1]['provider'],'groq')

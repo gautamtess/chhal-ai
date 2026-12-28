@@ -19,7 +19,7 @@ class TransportTests(unittest.TestCase):
         self.addCleanup(keys.stop)
 
     def call(self):
-        with model.provider('groq') as stats:
+        with model.provider('groq',api_key=self.key.return_value) as stats:
             result=model.generate('Style','Greetings')
             self.assertEqual(stats['calls'],1)
             return result
@@ -46,13 +46,30 @@ class TransportTests(unittest.TestCase):
 
     def test_model_selection(self):
         for key,model_id in model.GROQ_MODELS.items():
-            with model.provider(key):
+            with model.provider(key,api_key=self.key.return_value):
                 model.generate('Style','Hi')
             payload=json.loads(self.client.request.call_args.args[2])
             self.assertEqual(payload['model'],model_id)
             self.assertEqual('reasoning_effort' in payload,key!='groqAllam')
         with self.assertRaises(ValueError), model.provider('arbitrary'):
             self.fail('unlisted model accepted')
+
+    def test_legacy_key_is_never_a_fallback(self):
+        with model.provider('groq'), self.assertRaises(RuntimeError):
+            model.generate('Style','Hello')
+        self.key.assert_not_called()
+        self.factory.assert_not_called()
+
+    def test_key_validation(self):
+        self.response.read.return_value=b'{"data":[{"id":"model"}]}'
+        model.validate_key('test-value')
+        self.client.request.assert_called_once_with('GET','/openai/v1/models',
+            headers={'Authorization':'Bearer test-value'})
+        for status in (401,403,429,500,302):
+            self.response.status=status
+            with self.assertRaises(RuntimeError) as failure:
+                model.validate_key('test-value')
+            self.assertNotIn('test-value',str(failure.exception))
 
     def test_missing_key(self):
         self.key.return_value=''

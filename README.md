@@ -77,14 +77,21 @@ Run `python -X utf8 evaluate_conversation.py runtime/conversation-new.jsonl` for
 
 To repeat the live HTTP checks using an isolated database, run python -X utf8 evaluate_social.py runtime/social-new.jsonl. Use a new filename. Inspect the actual content for naturalness as well as the automated routing checks.
 
-## Optional Groq prototype comparison
+## Personal Groq keys
 
-With a configured key, new sample chats preselect Groq GPT-OSS 20B and require explicit sharing consent. Otherwise local Qwen is selected. Only new chats with the four built-in public samples offer Groq. A thread keeps its original provider. Existing local conversations and user-created profiles cannot switch to cloud inference. Style suggestions remain local. Confirm cloud sharing or choose local before sending the first message. The server sends that prompt, style cues, relevant excerpts and selected same-thread context to Groq over HTTPS. Avoid personal information. The authorization credential remains server-side. Any signed-in user of this local instance can consume that key’s quota for sample conversations.
+With a personal key, eligible new chats preselect GPT-OSS 20B. Choose Local Qwen or explicitly consent to Groq before sending. User-created profiles default to **Only me** for Groq, including profiles created before this update. Under **Edit profile → Groq access**, choose **Everyone with chat access** to allow other participants or **Local only** to disable Groq. Style suggestions stay local. Each conversation keeps the model chosen on its first successful turn. If permission is withdrawn, the old cloud chat stays readable. Start a new local chat to continue.
+
+Groq receives prompts, profile name and style, selected chat context and relevant excerpts over HTTPS. The original documents stay local. Permission to read full sources is a separate setting. Avoid personal information. Each request uses only the signed-in participant’s credential, regardless of who owns the profile. Without a personal key, use Local Qwen.
 
 1. Use only an organization on the [Groq Free plan](https://console.groq.com/docs/rate-limits). The app cannot verify billing status from a key. No automatic model substitution, paid upgrade or fallback.
-2. Create a [Groq API key](https://console.groq.com/keys). Run Configure-Groq.cmd and paste the key at the hidden prompt. It is stored in plaintext in the Git-ignored .env file. Keep it private and exclude it from shared copies. If .env exists, edit its GROQ_API_KEY line instead. A server environment variable of the same name takes precedence. The key is rechecked when loading state and when sending. Refresh the page after configuration.
-3. Open a sample, choose New chat, then select Groq in the Model list. Replies show the route and server time. Guarded responses with no inference are labeled separately. Rate limits, invalid credentials and connection errors surface in the UI.
-4. Run python -X utf8 benchmark_roster.py runtime/new-roster-run for the four-model sample benchmark. Use a new directory each time. Compare-Groq.cmd and compare_providers.py replay the archived three-profile comparison only. Raw results and Markdown output go to runtime. The runner spaces Groq calls and uses an isolated temporary SQLite database. It never reads personal chats or uploaded documents.
+2. Create a [Groq API key](https://console.groq.com/keys). In **Account settings → AI providers · Groq**, enter the key and choose **Validate and save**. Validation checks the Groq model list. This does not guarantee access to every model. Use **Test saved key**, **Validate and replace** or **Remove key** to manage it. To revoke a credential, use the Groq console.
+3. Open an eligible profile, choose New chat, then select Groq in the Model list. Replies show the route and server time. Guarded responses with no inference are labeled separately. Rate limits, invalid credentials and connection errors surface in the UI.
+
+### Developer comparisons
+
+Only the separate benchmark scripts use the legacy GROQ_API_KEY environment variable or the local .env file. The chat application never imports or falls back to these credentials. Keep that plaintext file private.
+
+Run python -X utf8 benchmark_roster.py runtime/new-roster-run for the four-model sample benchmark. Use a new directory each time. Compare-Groq.cmd and compare_providers.py replay the archived three-profile comparison only. Raw results and Markdown output go to runtime. The runner spaces Groq calls and uses an isolated temporary SQLite database. It never reads personal chats or uploaded documents.
 
 ~~~powershell
 python -X utf8 compare_providers.py local runtime/local-run.jsonl

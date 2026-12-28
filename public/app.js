@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s)
 const root=$('#app'), modal=$('#modal'), toast=$('#toast')
 const brand='<div class="brand"><img src="/mark.svg" width="39" height="39" alt="">Chhal AI</div>'
 const pages={discover:'Discover',profiles:'My profiles',chats:'Chats',requests:'Access requests'}
-const busy={send:'Consulting the profile…',suggest:'Analyzing the sources…',addSource:'Extracting and indexing…',newChat:'Starting chat…',save:'Saving…'}
+const busy={saveGroqKey:'Validating…',testGroqKey:'Testing…',send:'Consulting the profile…',suggest:'Analyzing the sources…',addSource:'Extracting and indexing…',newChat:'Starting chat…',save:'Saving…'}
 let state={email:null}, page='discover', id=0, auth='login', working=false, noticeTimer, nameTimer
 const profile=i=>state.profiles.find(p=>p.id===i)
 const chat=i=>state.chats.find(c=>c.id===i)
@@ -169,6 +169,17 @@ function profilePage(p){
 function accountSettings(){
  return heading('Account settings')+`<section class="box stack"><h2>${h(state.email)}</h2><p>This account is local to this device. Email verification is unavailable in this prototype.</p>
  <div>${btn('Sign out','logout',0,'logout')}</div></section>
+ <section class="box stack"><h2>AI providers · Groq</h2>
+ <strong>${state.groqReady?'Personal key saved':'No personal key saved'}</strong>
+ <p>Groq chats use your own quota on every profile. Local Qwen works without a key.</p>
+ <form class="stack" data-form="saveGroqKey" autocomplete="off">
+ <label>${state.groqReady?'Replacement':'Personal'} Groq API key<input type="password" name="apiKey" autocomplete="off" spellcheck="false" maxlength="512" required></label>
+ <small>Sent to Groq for validation and encrypted locally under this Windows login. A failed update leaves the saved key unchanged. <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Manage keys at Groq</a></small>
+ <div>${submit(state.groqReady?'Validate and replace':'Validate and save')}</div></form>
+ ${state.groqReady?`<div class="line wrap"><form data-form="testGroqKey">${submit('Test saved key')}</form>
+ <form data-form="removeGroqKey"><button type="submit" class="danger">Remove key</button></form></div>
+ <small>Removing the key pauses Groq chats. Revoke the key separately at Groq if needed.</small>`:''}
+ </section>
  <section class="box stack"><h2>Delete account</h2>
  <p>Deletion signs you out immediately. You can restore this account with your password for 30 days. Profiles keep their own restoration deadlines.</p>
  <div>${owned().length?'Delete your active profiles first. '+btn('My profiles','nav',0,'profiles','link','profiles'):btn('Delete account','deleteAccount',0,'deleted','danger')}</div></section>`
@@ -187,6 +198,12 @@ function editProfile(p){
  ${p?.ready?btn('Suggest style from knowledge','suggest',id,'spark','link'):''}
  <label>Visibility<select name="visibility">${Object.entries(labels).map(([k,v])=>`<option value="${k}" ${(p?.visibility||'hidden')===k?'selected':''}>${v}</option>`).join('')}</select></label>
  <small id="visibility">${visibilityHint(p?.visibility||'hidden')}</small>
+ <label>Groq access<select name="cloudPolicy">
+ <option value="owner">Only me</option>
+ <option value="all" ${p?.cloudPolicy==='all'?'selected':''}>Everyone with chat access</option>
+ <option value="local" ${p?.cloudPolicy==='local'?'selected':''}>Local only · Disable Groq</option>
+ </select></label>
+ <small>Groq can receive the profile name, style and relevant excerpts even when full text sharing is off. Each participant must consent. Restricting access pauses affected Groq chats.</small>
  <label class="check"><input type="checkbox" name="shareSources" ${p?.shareSources?'checked':''}>Let people with chat access read the full extracted source text</label>
  <small>Chat replies can reveal information from all sources, even with full text sharing off.</small>
  <div class="line">${submit(p?'Save changes':'Create and add knowledge')}${btn('Cancel','nav',id,'','quiet',p?'profile':'profiles')}</div>
@@ -242,19 +259,21 @@ function conversation(c){
  const p=profile(c.profile), ok=canSend(p)
  const provider=chatProvider(c,p,state.groqReady)
  const cloud=provider!=='local'
+ const blocked=cloud&&(!p?.cloudAllowed||!state.groqReady)
+ const reason=!p?.cloudAllowed?'Restricted by profile owner':'Personal key required'
  const picker=c.messages.length?`<small>${h(models[provider])} · Start a new chat to switch</small>`:
  `<label class="line">Model <select id="provider" aria-label="Chat model">${Object.entries(models).map(([key,label])=>{
-   const disabled=key!=='local'&&!state.groqReady
-   return `<option value="${key}" ${key===provider?'selected':''} ${disabled?'disabled':''}>${h(label)}${disabled?' (key required)':''}</option>`
+   const disabled=key!=='local'&&(!p?.cloudAllowed||!state.groqReady)
+   return `<option value="${key}" ${key===provider?'selected':''} ${disabled?'disabled':''}>${h(label)}${disabled?' ('+reason+')':''}</option>`
  }).join('')}</select></label>`
  return `<div class="conversation"><div class="line top">${portrait(p||c)}<div class="fill"><h1 class="clip">${h(c.name)}</h1><small>AI simulation</small></div>
  ${p&&!p.deleted?btn('View profile','nav',p.id,'','quiet','profile'):''}
  ${ok?tool('New chat','newChat',p.id,'plus'):''}${tool('Delete chat','deleteChat',c.id,'deleted')}</div>
- ${ok&&p.sample?`<div class="provider">${picker}<label class="check" id="cloudNote" ${cloud?'':'hidden'}><input type="checkbox" id="consent" ${cloud&&c.messages.length?'checked':''}>I agree to share prompts, selected chat context and relevant sample passages with Groq for this chat. Avoid personal details.</label></div>`:''}
+ ${ok?`<div class="provider">${picker}${p.cloudAllowed&&!state.groqReady?btn('Add key in Account settings','nav',0,'','link','account'):''}${blocked?'<small>'+reason+'. Start a new local chat to continue.</small>':''}<label class="check" id="cloudNote" ${cloud&&!blocked?'':'hidden'}><input type="checkbox" id="consent" ${cloud&&c.messages.length?'checked':''}>I agree to send prompts, selected chat context, profile name, style and relevant knowledge excerpts to Groq for this chat. Avoid personal details.</label></div>`:''}
  <div id="log" role="log"><div class="transcript">${c.messages.length?c.messages.map(m=>message(m,p)).join(''):
  `<div class="welcome">${portrait(p||c,'avatar preview')}<h2>Chat with ${h(c.name)}</h2><p>Say hello or ask a question. Profile facts use sources. General model explanations are labeled.</p>
  ${ok?(p.questions||[]).map(q=>btn(q,'question',0,'chats','',q)).join(''):''}</div>`}</div></div>
- ${ok?`<form class="compose" data-form="send"><textarea id="message" rows="2" name="content" maxlength="4000" required placeholder="Message ${h(c.name)}" aria-label="Message"></textarea><button class="primary" aria-label="Send message" type="submit">${icon('send')}</button></form>
+ ${ok&&!blocked?`<form class="compose" data-form="send"><textarea id="message" rows="2" name="content" maxlength="4000" required placeholder="Message ${h(c.name)}" aria-label="Message"></textarea><button class="primary" aria-label="Send message" type="submit">${icon('send')}</button></form>
  <small class="center">AI-generated replies can contain mistakes. Only this chat’s context is used.</small>`:'<p class="notice">Chat unavailable. You can still read your previous messages.</p>'}</div>`
 }
 function show(title,html){
@@ -297,7 +316,7 @@ async function task(action,node,fn){
        $('#message').readOnly=false
        $('#message').value=$('#message').dataset.draft||$('#message').value
      }
-     if (/unavailable|denied|insufficient knowledge/i.test(e.message)) await refresh()
+     if (/unavailable|denied|insufficient knowledge|Groq is disabled/i.test(e.message)) await refresh()
    }
  } finally {
    clearInterval(timer)
@@ -374,6 +393,8 @@ document.addEventListener('submit',ev=>{
  const fields=Object.fromEntries(new FormData(form))
  task(action,form,async()=>{
    let payload=fields
+   if(action==='saveGroqKey')form.reset()
+   if(action==='removeGroqKey'&&!window.confirm('Remove the saved Groq key from this account?'))return
    if(action==='save'){
      const file=fields.picture
      if(file.size>2097152)throw Error('Use a picture up to 2 MB.')
@@ -406,6 +427,9 @@ document.addEventListener('submit',ev=>{
    else if(action==='removeSource')payload={id,source:i}
    const result=await api(action,payload)
    state=result; modal.close()
+   if(action==='saveGroqKey')notify('Personal Groq key validated and saved.')
+   if(action==='testGroqKey')notify('Groq accepted your saved key.')
+   if(action==='removeGroqKey')notify('Groq key removed.')
    if(action==='deleteAccount')return signedOut()
    if(['login','signup','recover'].includes(action)){
      auth='login';return go(action==='recover'?'deleted':'discover',0,true)

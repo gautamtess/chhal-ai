@@ -4,6 +4,10 @@
 
 ## Prototype closed · V1.0 internal review
 
+**Personal Groq credentials** · Account settings supports validation, storage with Windows DPAPI, testing, replacement and removal. The server uses only the authenticated participant’s key. No legacy key was imported. Local Qwen remains available. Verified 69 Python tests, six UI tests, two concurrent participant requests with distinct test credentials at a simulated Groq endpoint, and live rejection of an invalid credential. A successful live inference with a personal key is unverified. Production remains on hold.
+
+**Post-lock model selection** · All profiles support model selection. Existing and new user profiles default to owner-only Groq access. The server enforces permission, key availability, consent and a fixed provider per chat. 66 Python and 6 UI tests passed. A live private test profile on GPT-OSS 20B returned a greeting in 0.625 s and a cited factual answer in 0.580 s. Switching to local only blocked the next cloud turn. Other cloud models were tested at the routing layer only. No production release.
+
 **Post-lock local update** · New uploaded documents retain their original bytes under `data/uploads/<profile-id>/`. See [retention details](docs/KNOWLEDGE.md#original-document-retention). The existing prototype tag stays unchanged. Storage remains local by owner decision. Cloud transfer is deferred. Verified 64 Python tests, six UI tests, HTTP 200 and SQLite foreign key integrity. Earlier originals require re-upload.
 
 **Local Git tag** `prototype-v1.0` · [Prototype guide](docs/Prototype.md) · [Launch](http://127.0.0.1:8765/)

@@ -21,7 +21,10 @@ def cloud_active():
     state=_request.get()
     return bool(state and state['provider'] in GROQ_MODELS)
 
+_credential = ContextVar('groq_credential',default=None)
+
 def groq_key():
+    """Legacy command-line benchmarks only. Never consulted by chat inference."""
     key=os.getenv('GROQ_API_KEY','').strip()
     if key:
         return key
@@ -35,20 +38,41 @@ def groq_key():
     return ''
 
 @contextmanager
-def provider(name):
+def provider(name, *, api_key=None):
     if name!='local' and name not in GROQ_MODELS:
         raise ValueError('Unknown provider')
     state={'provider':name,'calls':0}
+    credential=_credential.set(api_key)
     token=_request.set(state)
     try:
         yield state
     finally:
         _request.reset(token)
+        _credential.reset(credential)
+
+def validate_key(key):
+    if not key or not key.isascii() or not key.isprintable() or ' ' in key or len(key)>512:
+        raise RuntimeError('Enter a valid Groq API key.')
+    conn=http.client.HTTPSConnection('api.groq.com',timeout=15)
+    try:
+        conn.request('GET','/openai/v1/models',headers={'Authorization':'Bearer '+key})
+        response=conn.getresponse()
+        if response.status in (401,403):
+            raise RuntimeError('Groq rejected the key or denied access.')
+        if response.status==429:
+            raise RuntimeError('Groq rate limit reached. Try again later.')
+        if response.status!=200 or not json.loads(response.read(256000))['data']:
+            raise RuntimeError('Groq could not validate this key. Try again later.')
+    except (OSError,http.client.HTTPException,ValueError,KeyError,TypeError):
+        raise RuntimeError('Could not validate the key. Check your connection and try again.') from None
+    finally:
+        conn.close()
+
 
 def _groq(system,prompt,tokens):
-    key=groq_key()
-    if not key or not key.isascii() or not key.isprintable() or ' ' in key:
-        raise RuntimeError('Configure GROQ_API_KEY on this computer first.')
+    key=_credential.get()
+    if not key:
+        raise RuntimeError('Add your Groq key in Account settings.')
     alias=_request.get()['provider']
     payload=dict(model=GROQ_MODELS[alias],temperature=0,max_completion_tokens=512+tokens,
         messages=[dict(role='system',content=system),dict(role='user',content=prompt)])

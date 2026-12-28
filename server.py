@@ -9,6 +9,7 @@ import secrets
 import sqlite3
 import time
 import model
+import key_store
 import bundles
 from contextlib import closing
 from http.cookies import SimpleCookie, CookieError
@@ -194,6 +195,12 @@ def init():
         if db.execute('pragma user_version').fetchone()[0]==0:
             db.executescript((ROOT/'migrations/001.sql').read_text(encoding='utf-8-sig'))
         db.execute('begin immediate')
+        db.execute('''create table if not exists groq_keys(
+            email text primary key references users(email) on delete cascade,
+            ciphertext blob not null)''')
+        if 'cloud_policy' not in {r['name'] for r in db.execute('pragma table_info(profiles)')}:
+            db.execute("alter table profiles add column cloud_policy text not null default 'owner' "
+                       "check(cloud_policy in ('local','owner','all'))")
         db.execute('''create table if not exists originals(
             source integer primary key references sources(id) on delete cascade,
             filename text not null, leaf text not null unique)''')
@@ -312,7 +319,7 @@ class Request:
         out = dict(email=self.email,profiles=[],chats=[])
         if not self.email:
             return out
-        out['groqReady']=bool(model.groq_key())
+        out['groqReady']=bool(self.one('select 1 from groq_keys where email=?',self.email))
         for p in self.sql('select * from profiles order by id'):
             pid = p['id']
             owner = p['owner']==self.email
@@ -325,6 +332,8 @@ class Request:
                 id=pid,name=p['name'],display=p['display'],description=p['description'],sample=p['owner'] is None,
                 picture=p['picture'],style=p['style'] if owner else '',created=p['created'],updated=p['updated'],
                 visibility=p['visibility'],deleted=p['deleted'],owner=owner,ready=bool(p['ready']),
+                cloudAllowed=access and self.cloud_allowed(p),
+                cloudPolicy=p['cloud_policy'] if owner else None,
                 access=access,shareSources=bool(p['share']),questions=json.loads(p['questions']),
                 pending=bool(self.one('select 1 from permissions where profile=? and email=? and approved=0',
                                       pid,self.email)),
@@ -336,25 +345,30 @@ class Request:
                         for c in self.sql('select * from chats where participant=? order by id',(self.email,))]
         return out
 
+    def cloud_allowed(self,p):
+        return (p['owner'] is None or p['cloud_policy']=='all' or
+                (p['cloud_policy']=='owner' and p['owner']==self.email))
+
     def save(self,d):
         pid = ident(d) if d.get('id') else None
-        if pid:
-            self.profile(pid,owner=True)
+        previous = self.profile(pid,owner=True) if pid else None
+        policy = d.get('cloudPolicy', previous['cloud_policy'] if previous else 'owner')
+        check(policy in ('owner','local','all'),'Invalid model access setting.')
         name = handle(d)
         existing = self.one('select id from profiles where name=?',name)
         check(not existing or existing['id']==pid,'Profile name unavailable.',409)
         visibility = d.get('visibility','hidden')
         check(visibility in ('public','visible','hidden'),'Invalid visibility.')
         values = (name,field(d,'display',80),field(d,'description',2000,False),field(d,'style',2000,False),
-                  picture(d),visibility,int(d.get('shareSources') is True),now())
+                  picture(d),visibility,int(d.get('shareSources') is True),policy,now())
         if pid:
             self.sql("""update profiles set name=?,display=?,description=?,style=?,picture=?,visibility=?,
-                share=?,updated=?,revision=revision+1 where id=?""",values+(pid,))
+                share=?,cloud_policy=?,updated=?,revision=revision+1 where id=?""",values+(pid,))
             if visibility!='visible':
                 self.sql('delete from permissions where profile=? and approved=0',(pid,))
         else:
-            self.sql("""insert into profiles(name,display,description,style,picture,visibility,share,updated,
-                owner,created) values(?,?,?,?,?,?,?,?,?,?)""",values+(self.email,now()))
+            self.sql("""insert into profiles(name,display,description,style,picture,visibility,share,cloud_policy,updated,
+                owner,created) values(?,?,?,?,?,?,?,?,?,?,?)""",values+(self.email,now()))
 
     def slow(self,p,fn,*args):
         """Release SQLite during model calls and downloads, then confirm the same authorization."""
@@ -372,6 +386,37 @@ class Request:
               'Profile or permissions changed. Refresh and try again.',409)
         return result
 
+    def account_key(self):
+        row=self.one('select ciphertext from groq_keys where email=?',self.email)
+        check(row,'Add your own Groq key in Account settings first.')
+        try:
+            return key_store.unlock(self.email,row['ciphertext'])
+        except RuntimeError as exc:
+            raise Problem(str(exc),503) from None
+
+    def manage_key(self,action,d):
+        email=self.email
+        if action=='removeGroqKey':
+            self.sql('delete from groq_keys where email=?',(email,))
+            return
+        saving=action=='saveGroqKey'
+        key=field(d,'apiKey',512) if saving else self.account_key()
+        before=self.one('select ciphertext from groq_keys where email=?',email)
+        self.db.commit()
+        try:
+            model.validate_key(key)
+            if saving:
+                encrypted=key_store.protect(email,key)
+        except RuntimeError as exc:
+            raise Problem(str(exc),400) from None
+        self.sql('begin immediate')
+        self.authenticate()
+        check(self.email==email,'Sign in again.',401)
+        check(before==self.one('select ciphertext from groq_keys where email=?',email),
+              'Key changed. Refresh and retry.',409)
+        if saving:
+            self.sql('insert or replace into groq_keys values(?,?)',(email,encrypted))
+
     def send(self,d):
         import engine
         from intents import social
@@ -387,13 +432,14 @@ class Request:
         check(isinstance(provider,str) and (provider=='local' or provider in model.GROQ_MODELS),'Unknown provider.')
         if history:
             check(provider==history[-1].get('provider','local'),'Start a new chat to change providers.')
+        key=None
         if provider in model.GROQ_MODELS:
-            check(p['owner'] is None and p['visibility']=='public','Groq is limited to built-in samples.',403)
-            check(d.get('cloudConsent') is True,'Confirm sending this sample conversation to Groq.')
-            check(model.groq_key(),'Configure GROQ_API_KEY in .env first.')
+            check(self.cloud_allowed(p),'Groq is disabled for you on this profile. Start a new local chat.',403)
+            check(d.get('cloudConsent') is True,'Confirm sharing this chat and relevant profile excerpts with Groq.')
+            key=self.account_key()
         started=time.perf_counter()
         material=[] if social(question,p['display']) else sources(self.db,p['id'])
-        with model.provider(provider) as stats:
+        with model.provider(provider,api_key=key) as stats:
             answer = self.slow(p,engine.reply,p['display'],p['style'],material,history,question,p['owner'] is None)
         msg = dict(role='assistant',content=answer['content'],citations=answer.get('citations',[]),
                    provider=provider,calls=stats['calls'],seconds=round(time.perf_counter()-started,3))
@@ -420,10 +466,13 @@ class Request:
             self.revoke_session()
         else:
             check(self.email,'Sign in again.',401)
-            if action=='deleteAccount':
+            if action in ('saveGroqKey','testGroqKey','removeGroqKey'):
+                self.manage_key(action,d)
+            elif action=='deleteAccount':
                 verify(self.one('select * from users where email=?',self.email),field(d,'password',256),403)
                 check(not self.one('select 1 from profiles where owner=? and deleted is null',self.email),
                       'Delete all active profiles first.')
+                self.sql('delete from groq_keys where email=?',(self.email,))
                 self.sql('delete from sessions where email=?',(self.email,))
                 self.sql('update users set deleted=? where email=?',(now(),self.email))
                 self.revoke_session()

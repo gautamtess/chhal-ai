@@ -25,6 +25,7 @@ def run(provider,out):
             user=Client(http.server_port,'comparison')
             user.timeout=660
             profiles=user('signup',**user.credentials)['profiles']
+            if provider=='groq': user('saveGroqKey',apiKey=model.groq_key())
             threads={p['name']:user('newChat',id=p['id'])['chats'][-1]['id'] for p in profiles}
             assert set(threads)==set(FACTS)
             previous={}

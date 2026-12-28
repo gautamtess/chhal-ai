@@ -23,6 +23,7 @@ def run(key,port,folder):
     client=Client(port,key.lower())
     client.timeout=150
     state=client('signup',**client.credentials)
+    client('saveGroqKey',apiKey=model.groq_key())
     profiles={p['name']:p for p in state['profiles']}
     assert set(profiles)==set(roster)
     chats={k:client('newChat',id=profiles[k]['id'])['chats'][-1]['id'] for k in roster}
