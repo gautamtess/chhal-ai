@@ -17,6 +17,10 @@ GROQ_MODELS = {'groq':GROQ_MODEL,'groq120':'openai/gpt-oss-120b',
                'groqQwen':'qwen/qwen3.8-27b','groqAllam':'allam-2-7b'}
 _request = ContextVar('inference', default=None)
 
+def cloud_active():
+    state=_request.get()
+    return bool(state and state['provider'] in GROQ_MODELS)
+
 def groq_key():
     key=os.getenv('GROQ_API_KEY','').strip()
     if key:
@@ -57,6 +61,11 @@ def _groq(system,prompt,tokens):
                      {'Authorization':'Bearer '+key,'Content-Type':'application/json'})
         response=conn.getresponse()
         if response.status!=200:
+            if response.status==429:
+                retry=response.getheader('retry-after','')
+                if isinstance(retry,str) and retry.isdecimal() and len(retry)<9:
+                    raise RuntimeError(f'Groq rate limit reached. Try again in about {int(retry)} seconds. '
+                                       'You can choose a different model in a new chat.')
             problems={401:'Groq rejected the API key.',403:'Groq access denied. Check model permissions.',
                       429:'Groq rate limit reached. Try again later.'}
             raise RuntimeError(problems.get(response.status,f'Groq request failed (HTTP {response.status}).'))

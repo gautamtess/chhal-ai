@@ -58,6 +58,8 @@ class IntentTests(unittest.TestCase):
             self.assertNotIn('Secret',str(generate.call_args_list))
 
     def test_remove_unverified_asides(self):
+        self.assertEqual(engine.social_output('I just finished an experiment. How about you?'),'How about you?')
+        self.assertEqual(engine.social_output('I’m always sketching ideas. What inspires you?'),'What inspires you?')
         answer="Hello! I'm just a scientist, exploring the mysteries of the human body. What would you like to learn or discover?"
         self.assertEqual(engine.social_output(answer),'Hello! What would you like to learn or discover?')
         self.assertFalse(engine.social_output('I was born in Warsaw.'))
@@ -77,3 +79,63 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(engine.social_output('My pleasure, Marie!',name='Marie Curie'),'My pleasure!')
         self.assertEqual(engine.social_output('Hello, Mark Twain!',name='Mark Twain'),'Hello!')
         self.assertEqual(engine.social_output('Welcome, friend!',name='Abraham Lincoln'),'Welcome, friend!')
+
+    def test_chat_repair_and_invitations(self):
+        for p,docs in self.people:
+            for question in ['Granddad?', 'You alright?', 'Ask me anything!', 'What do you mean?',
+                             'And?', 'Come again?', 'Where are you right now?', 'What?',
+                             'I dont understand what you are saying', 'I never asked about that character.',
+                             'I had a rough day.', 'Could you ask me a fun question?']:
+                with self.subTest(q=question), patch('engine.select',side_effect=AssertionError('searched')), \
+                     patch('engine.model.generate',return_value='What makes you smile?'):
+                    turn=engine.reply(p['display'],p['style'],docs,[],question,True)
+                    self.assertEqual(turn['mode'],'social')
+
+    def test_conversation_without_evidence(self):
+        history=[dict(role='user',content='I love sketching.'),
+                 dict(role='assistant',content='What do you draw?',mode='social')]
+        with engine.model.provider('groq'), patch('engine.select',side_effect=AssertionError('searched')), \
+             patch('engine.model.generate',return_value='What do you enjoy about drawing them?') as gen:
+            answer=engine.reply('Artist','Warm.',[],history,'Mostly birds these days.',True)
+            self.assertEqual(answer['mode'],'social')
+            self.assertIn('sketching',gen.call_args.args[1])
+            self.assertEqual(answer['citations'],[])
+            self.assertEqual(engine.factual_history(history),[])
+
+    def test_ambiguous_fact_defers_to_evidence(self):
+        with engine.model.provider('groq'), patch('engine.model.generate',return_value='FACT'):
+            answer=engine.reply('Artist','Warm.',[],[],'Do you own a yacht?',True)
+            self.assertEqual(answer['mode'],'unknown')
+
+    def test_explicit_facts_do_not_use_social_generation(self):
+        prompts=['Why did you narrow the product range?', 'Hi! Who is your daughter?',
+                 'How did your outlook change?',
+                 'Which earth dimension are you from?', 'What is the price of Bitcoin?']
+        with engine.model.provider('groq'), patch('engine.converse',side_effect=AssertionError('social')):
+            for q in prompts:
+                self.assertEqual(engine.reply('Name','',[],[],q,True)['mode'],'unknown')
+
+    def test_repair_context_and_correction(self):
+        previous=[dict(role='user',content='Any news?'),
+                  dict(role='assistant',mode='grounded',content='A tangent about your favorite book.')]
+        with engine.model.provider('groq'), patch('engine.model.generate',return_value='Sorry, I misunderstood.') as gen:
+            answer=engine.reply('Writer','',[],previous,'I never asked about your favorite book.',True)
+            self.assertEqual(answer['mode'],'social')
+            self.assertIn('tangent',gen.call_args.args[1])
+            self.assertNotIn('tangent',str(engine.recent_dialogue(previous,False)))
+            self.assertNotIn('Any news?',str(engine.recent_dialogue(previous,False)))
+
+    def test_dimension_evidence(self):
+        p,docs=next(pair for pair in self.people if pair[0]['name']=='rick')
+        hits=engine.select(p['display'],docs,[],'Which earth dimension are you from?')
+        self.assertIn('C-137',hits[0]['text'])
+
+    def test_old_work_does_not_confirm_current_activity(self):
+        p,docs=next(pair for pair in self.people if pair[0]['name']=='kishimoto')
+        with engine.model.provider('groq'), patch('engine.select',side_effect=AssertionError('searched')), \
+             patch('engine.model.generate',side_effect=['Which genre do you enjoy?', 'I am writing a book.']):
+            for q in ['Are you writing a new book?', 'Hi, what are you currently working on?']:
+                turn=engine.reply(p['display'],p['style'],docs,[],q,True)
+                self.assertEqual(turn['mode'],'unknown')
+                self.assertFalse(turn['citations'])
+                self.assertNotIn('I am writing',turn['content'])

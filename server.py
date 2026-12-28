@@ -153,6 +153,10 @@ def init():
             row = db.execute('select * from profiles where name=?',(p['name'],)).fetchone()
             fields = (p['display'],p['description'],p['style'],p['picture'],json.dumps(p.get('questions',[])))
             material = [(s['title'],s['url']+' · '+s['license'],s['text']) for s in p['sources']]
+            if p['name'] in ('kishimoto','rick'):
+                import hybrid
+                material.extend((s['title'],s['url']+' · '+s['kind']+' · Original summary',s['text'])
+                                for s in hybrid.read(p['name']))
             if row:
                 if row['owner'] is not None:
                     raise RuntimeError('A user profile conflicts with a sample name.')

@@ -1,9 +1,13 @@
-"""Conservative whole-turn routing. Only closed social acts bypass retrieval."""
+"""Whole-turn shortcuts for unmistakable conversational acts."""
 import re
 
 GREETING = r"(?:hi+|hello+|hey+|howdy|greetings|good (?:morning|evening|afternoon|day))(?: there| my friend| friend)?"
 ACTS = (
     GREETING,
+    r"(?:grandpa|granddad|grandfather|dude|buddy|bro|yo|sup|you there|you at|where (?:are )?you (?:at|right now)|what are you up to|what you doing)",
+    r"(?:are )?(?:you|u) (?:ok|okay|alright|all right|doing ok|doing okay)",
+    r"(?:please )?(?:ask me (?:something|anything|a question)(?: fun| interesting)?|tell me a joke|surprise me|cheer me up|let s talk|change the subject)",
+    r"(?:and|what do you mean(?: grandpa)?|what|huh|sorry what|wait what|come again|go on|i (?:don t|dont|do not) (?:understand|get it)(?: what you(?: re| are)? saying)?|that s not what i asked)",
     r"(?:and )?(?:how (?:are|r) (?:you|u)(?: doing| feeling)?(?: today)?|how have you been|how(?: s| is|s) (?:it going|your day(?: going)?|life|everything)|what(?: s|s| is) up|how do you do|you good|how about you|and you)",
     r"(?:i (?:am|m) |i feel |doing |pretty |very )?(?:fine|well|good|great|okay|ok|happy|sad|tired|bored|lonely|not bad|not great|doing well|doing good)",
     r"(?:thank you|thanks|many thanks|thx)(?: so much| a lot| for (?:that|listening|your help|asking))?",
@@ -39,3 +43,13 @@ def social(text, name):
         if not rest:
             return True
     return False
+
+
+def casual_statement(text):
+    """Extra offline cues for feelings, topic changes and dialogue repair."""
+    return bool(re.fullmatch(
+        r"(?i)(?:(?:i |i['’]m |im |i am |i feel |i had |i've had |been |it was |today was )"
+        r"[^?!]{0,65}\b(?:bored|sad|rough|bad|tired|lonely|nervous|anxious|great|happy|upset|excited|stressed|frustrated)\b[^?!.]*"
+        r"|(?:i never asked|that.s not what|i didn.t ask|i meant|you misunderstood|i don.t understand|you lost me)[^?!.]*"
+        r"|(?:(?:can|could|would) you )?(?:ask me|tell me a joke|keep me company|distract me|cheer me up|change the topic)[^?!.]*)[.!? ]*",
+        text.strip()))

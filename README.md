@@ -11,6 +11,13 @@ On the prepared Windows PC, open http://127.0.0.1:8765/. If the service is stopp
 - [Account security, configuration and data lifecycle](docs/backend.md)
 - [Knowledge guide, example questions and credits](docs/KNOWLEDGE.md)
 - [Prototype quality results](docs/Evaluation.md)
+- [Rick and Kishimoto hybrid experiment and comparison](docs/hybrid/Report.md)
+
+### Controlled hybrid trial
+
+In Rick Sanchez and Masashi Kishimoto chats, try “What is the liquid in your portal gun?” or “What is Hinata’s kekkei genkai?” Then ask about the creator’s personal inspiration. A source about a story cannot establish the author's intent. Try “What is a storyboard?” to see a general explanation labeled as unverified. For a metadata lookup try “When did Naruto episode 1 air?” See [catalog licensing](docs/catalog.md).
+
+Keep the experiment directory with the app. The server loads those bundled files locally. Curated source summaries appear under Knowledge. Episode titles, dates and selected credits use a separate lookup index. Groq quotas are per model. A rate-limited thread keeps its provider. Pick another available model in a new thread if needed.
 
 ## Clean Windows x64 installation
 
@@ -48,7 +55,9 @@ Use a fresh results filename each time. The last two commands run live model eva
 
 Try “Hi How are you?”, “Thank you!” and then “Hi, where were you born?” with Masashi Kishimoto. The first two turns use the selected model without source retrieval. A greeting attached to a question leaves the evidence requirement in place. A social interlude does not become the topic of a later factual follow-up.
 
-The English intent rules in intents.py recognize common greetings, check-ins, reactions, thanks and farewells, including simple combinations. An unmatched message follows the knowledge path. The classifier is deliberately narrow and may miss slang or longer messages. Sentiment, novel expressions and nuanced personality differences are not reliably inferred. Small talk uses style keywords and a short prompt, with checks for obvious invented facts, quotations and exact repeats. It is still generative and can make mistakes.
+Common conversational turns skip retrieval. With Groq enabled, the model handles open-ended turns in context and can request the evidence path for factual questions. Explicit factual patterns also route directly to retrieval. Casual turns can use up to six recent messages in the same conversation, with each message limited to 320 characters. Previous factual replies can be referenced for clarification but cannot authorize a new factual claim. The offline model uses simpler English rules for casual messages. Ambiguous intent, slang and conversational tone still require review.
+
+Run `python -X utf8 evaluate_conversation.py runtime/conversation-new.jsonl` for the seven-turn Groq conversation suite per personality. It uses fixed synthetic prompts and a temporary database. Review each response for relevance, especially after corrections and topic changes. A social label alone does not establish quality.
 
 To repeat the live HTTP checks using an isolated database, run python -X utf8 evaluate_social.py runtime/social-new.jsonl. Use a new filename. Inspect the actual content for naturalness as well as the automated routing checks.
 

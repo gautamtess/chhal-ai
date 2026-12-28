@@ -77,6 +77,7 @@ class HTTPTests(unittest.TestCase):
         self.spy.reply.return_value = dict(content='Hello!',mode='social',citations=[])
         with patch.object(server,'sources',side_effect=AssertionError('Unnecessary source load')):
             state = self.a('send',id=cid,content='Hi How are you?')
+            self.a('send',id=cid,content='What?')
         self.assertEqual(self.spy.reply.call_args.args[2],[])
         self.assertEqual(state['chats'][0]['messages'][-1]['mode'],'social')
         self.a('send',id=cid,content='Hello, where were you raised?')
@@ -180,7 +181,7 @@ class HTTPTests(unittest.TestCase):
         chats = self.b('login',**self.b.credentials)['chats']
         self.assertEqual([len(c['messages']) for c in chats],[2,0])
         self.spy.reply.side_effect = lambda *args: self.inspect_payload(*args)
-        self.b('send',id=second,content='What?')
+        self.b('send',id=second,content='Where were you raised?')
         self.assertEqual(len(self.b('deleteChat',id=first)['chats']),1)
 
     def inspect_payload(self,display,style,sources,history,question,bundled):

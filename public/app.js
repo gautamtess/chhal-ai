@@ -198,6 +198,7 @@ function visibilityHint(k){
 function knowledge(p){
  return back(p.display,'profile',id)+heading('Knowledge',p.owner?btn('Add source','addSource',0,'plus','primary'):'')+`
  <p>${h(p.display)} · ${p.ready?'Ready to chat':'Needs more knowledge'}</p>
+ ${p.sample&&['rick','kishimoto'].includes(p.name)?'<p>Episode data adapted from <a href="https://www.tvmaze.com/" target="_blank" rel="noopener">TVmaze</a> under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Ask for a series and episode number to look up its title or air date.</p>':''}
  ${p.owner?'<p class="notice">Start with at least 30 usable words including 12 distinct content words. Include examples of how this person speaks. Review and customize the suggested style in Edit profile.</p><div class="line wrap">'+btn('Edit profile','nav',id,'edit','','edit')+(p.ready?btn('New chat','newChat',id,'plus','primary'):'')+'</div>':''}
  <h2 class="space">Sources</h2>
  ${p.sources.map(s=>`<div class="row wrap">${icon('file')}<div class="fill">${h(s.name)}<small>${h(s.provenance)}</small><small class="green">Indexed</small></div>
@@ -225,12 +226,17 @@ const models={
  groqQwen:'Groq · Qwen 3.8 27B',
  groqAllam:'Groq · ALLaM 2 7B'
 }
+function citation(value){
+ const url=value.match(/https:\/\/[^\s]+$/)?.[0]
+ if(!url) return '<p>'+h(value)+'</p>'
+ return '<p><a href="'+h(url)+'" target="_blank" rel="noopener noreferrer">'+h(value.slice(0,-url.length).replace(/ · $/,'')||url)+'</a></p>'
+}
 function message(m,p){
  if(m.role==='user') return '<div class="question pre">'+h(m.content)+'</div>'
- const mode={social:'Casual conversation',grounded:'Source-based',interpretation:'Interpretation',unknown:'Limited evidence',excerpt:'Source excerpt'}[m.mode]||'AI simulation'
+ const mode={general:'General knowledge · Model answer, unverified',social:'Casual conversation',grounded:'Source-based',interpretation:'Interpretation',unknown:'Limited evidence',excerpt:'Source excerpt'}[m.mode]||'AI simulation'
  const timing=Number.isFinite(m.seconds)?' · '+(m.calls?h(models[m.provider]||models.local):'No model call')+' · '+(m.seconds<0.01?'&lt;0.01':m.seconds.toFixed(2))+'s':''
  return `<div class="answer">${portrait(p)}<div class="fill"><small>${mode}${timing}</small><div class="pre">${h(m.content)}</div>
- ${m.citations?.length?`<details><summary>Sources (${m.citations.length})</summary>${m.citations.map(c=>'<p>'+h(c)+'</p>').join('')}</details>`:''}</div></div>`
+ ${m.citations?.length?`<details><summary>Sources (${m.citations.length})</summary>${m.citations.map(citation).join('')}</details>`:''}</div></div>`
 }
 function conversation(c){
  const p=profile(c.profile), ok=canSend(p)
@@ -246,7 +252,7 @@ function conversation(c){
  ${ok?tool('New chat','newChat',p.id,'plus'):''}${tool('Delete chat','deleteChat',c.id,'deleted')}</div>
  ${ok&&p.sample?`<div class="provider">${picker}<label class="check" id="cloudNote" ${cloud?'':'hidden'}><input type="checkbox" id="consent" ${cloud&&c.messages.length?'checked':''}>I agree to share prompts, selected chat context and relevant sample passages with Groq for this chat. Avoid personal details.</label></div>`:''}
  <div id="log" role="log"><div class="transcript">${c.messages.length?c.messages.map(m=>message(m,p)).join(''):
- `<div class="welcome">${portrait(p||c,'avatar preview')}<h2>Chat with ${h(c.name)}</h2><p>Say hello or ask a question. Factual answers draw on this profile’s sources.</p>
+ `<div class="welcome">${portrait(p||c,'avatar preview')}<h2>Chat with ${h(c.name)}</h2><p>Say hello or ask a question. Profile facts use sources. General model explanations are labeled.</p>
  ${ok?(p.questions||[]).map(q=>btn(q,'question',0,'chats','',q)).join(''):''}</div>`}</div></div>
  ${ok?`<form class="compose" data-form="send"><textarea id="message" rows="2" name="content" maxlength="4000" required placeholder="Message ${h(c.name)}" aria-label="Message"></textarea><button class="primary" aria-label="Send message" type="submit">${icon('send')}</button></form>
  <small class="center">AI-generated replies can contain mistakes. Only this chat’s context is used.</small>`:'<p class="notice">Chat unavailable. You can still read your previous messages.</p>'}</div>`
