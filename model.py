@@ -23,20 +23,6 @@ def cloud_active():
 
 _credential = ContextVar('groq_credential',default=None)
 
-def groq_key():
-    """Legacy command-line benchmarks only. Never consulted by chat inference."""
-    key=os.getenv('GROQ_API_KEY','').strip()
-    if key:
-        return key
-    try:
-        for line in Path(__file__).with_name('.env').read_text(encoding='utf-8-sig').splitlines():
-            name,sep,value=line.partition('=')
-            if sep and name.strip()=='GROQ_API_KEY':
-                return value.strip().strip('"').strip("'")
-    except (OSError,UnicodeError):
-        pass
-    return ''
-
 @contextmanager
 def provider(name, *, api_key=None):
     if name!='local' and name not in GROQ_MODELS:

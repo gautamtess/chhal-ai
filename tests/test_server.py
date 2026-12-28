@@ -273,7 +273,7 @@ class HTTPTests(unittest.TestCase):
             seen.append(server.model._credential.get())
             return dict(content='Hello',mode='social',citations=[])
         self.spy.reply.side_effect=reply
-        with patch.object(server.model,'groq_key',side_effect=AssertionError('shared credential')), \
+        with patch.dict('os.environ',GROQ_API_KEY='legacy'), \
              patch.object(server.model,'validate_key') as validate:
             state=self.a('saveGroqKey',apiKey='owner-key-secret')
             self.assertTrue(state['groqReady'])
@@ -322,7 +322,7 @@ class HTTPTests(unittest.TestCase):
         self.a('save',id=pid,visibility='public',cloudPolicy='all',**PROFILE)
         self.assertTrue(access(self.b))
         self.b('send',400,**dict(opts,cloudConsent=False))
-        with patch.object(server.model,'groq_key',return_value=''):
+        with patch.dict('os.environ',GROQ_API_KEY='legacy'):
             self.b('send',400,**opts)
         self.spy.reply.assert_not_called()
         with patch.object(server.model,'validate_key'):
@@ -360,7 +360,7 @@ class HTTPTests(unittest.TestCase):
         opts=dict(provider='groq',content='Hello',cloudConsent=True)
         self.a('send',400,id=private,provider='groq',content='Hello')
         self.a('send',400,id=cid,provider='groq',content='Hello')
-        with patch.object(server.model,'groq_key',return_value=''):
+        with patch.dict('os.environ',GROQ_API_KEY='legacy'):
             self.a('send',400,id=cid,**opts)
         self.spy.reply.assert_not_called()
         with patch.object(server.model,'validate_key'):

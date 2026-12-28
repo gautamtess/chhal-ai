@@ -54,3 +54,11 @@ Each question in the original three fixture files has a top-passage check in `te
 New file uploads preserve the original bytes in `<CHHAL_DATA>/uploads/<profile-id>/` using a source ID, random identifier, shortened safe name and original file type. SQLite records the supplied filename and storage name. Renaming a profile preserves its folder. Uploaded documents are outside the web root. Anyone with direct access to this directory can read them. Protect the data folder and backups accordingly.
 
 Removing or replacing a source removes its old original after the change succeeds. A failed replacement keeps the old source. Soft-deleted profiles retain documents during the 30-day recovery window. The service retries cleanup at startup and every five minutes. Do not edit the managed folder manually. Pasted text, web snapshots and uploads made before this update have no original file copy. Re-upload old documents using Replace to retain them.
+
+## Video and audio
+
+Use **Knowledge → Add source** and select **Web page or YouTube video** for a public YouTube link, or **Upload document or recording** for MP4, MOV, WebM, MKV, MP3, WAV or M4A. Confirm you have permission. Keep the window open until processing finishes. Missing or unusable speech raises an error before replacing the previous source. Local uploads retain their originals under the existing file policy. Link downloads use temporary storage.
+
+The Windows setup installs yt-dlp with Node support, FFmpeg and checksum-verified English Whisper tools. YouTube links use English JSON captions first. When unavailable, the app tries accessible English audio up to 80 MiB. Local speech processing accepts up to an hour, one task at a time. Browser uploads retain the 10 MiB limit. Access restrictions, rate limits and transcript errors can affect results. Other web links use the HTML importer. No visual scene analysis or speaker identification is performed.
+
+Open **Read** to inspect timestamped passages. Mention the video in a question to focus retrieval on speech. Timed YouTube citations open the corresponding segment. Identical passage text counts once during retrieval. The style suggestion tool samples speech, but owners review and save any voice change. Interviewer speech can appear alongside answers, so verify quotations and names against the recording.

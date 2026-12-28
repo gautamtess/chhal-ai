@@ -10,6 +10,7 @@ import sqlite3
 import time
 import model
 import key_store
+import video_ingest
 import bundles
 from contextlib import closing
 from http.cookies import SimpleCookie, CookieError
@@ -171,7 +172,7 @@ def cleanup_originals():
                 if not directory.is_dir() or directory.resolve()!=directory:
                     continue
                 for path in directory.iterdir():
-                    if (re.fullmatch(r'[0-9]+-[a-f0-9]{32}-[A-Za-z0-9_-]{0,48}\.(txt|md|docx|pdf)',path.name)
+                    if (re.fullmatch(r'[0-9]+-[a-f0-9]{32}-[A-Za-z0-9_-]{0,48}\.(txt|md|docx|pdf|mp4|mov|webm|mkv|wav|mp3|m4a)',path.name)
                             and (pid,path.name) not in live):
                         try:
                             path.unlink(missing_ok=True)
@@ -245,12 +246,22 @@ def extract(d):
     original = None
     try:
         if url:
-            text = knowledge.extract_url(url)
+            code = video_ingest.youtube_id(url)
             provenance = url if not provenance or provenance==url else url+' · '+provenance
+            if code:
+                text,method = video_ingest.ingest(code=code)
+                provenance += ' · '+method
+            else:
+                text = knowledge.extract_url(url)
         elif d.get('data'):
             filename = field(d,'fileName',255,False) or name
             raw = decode_data(d['data'],10)
-            text = knowledge.extract_file(filename,raw)
+            suffix=Path(filename).suffix.lower()
+            if suffix in video_ingest.FORMATS:
+                text,method=video_ingest.ingest(raw=raw,suffix=suffix)
+                provenance += ' · '+method
+            else:
+                text = knowledge.extract_file(filename,raw)
             original = (filename,raw)
         else:
             text = field(d,'text',1000000)

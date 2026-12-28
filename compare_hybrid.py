@@ -1,6 +1,7 @@
 """Paired GPT-OSS tests. Fixed prompts only. One JSONL per arm, resumable."""
 import json,sys,time
 from pathlib import Path
+from configure_groq import benchmark_key
 import model
 import bundles
 CASES={
@@ -47,6 +48,7 @@ CASES={
 'What inspired you to create it?',
 'That was not what I meant. Can we change topics?']}
 def run(arm,path,provider='groq'):
+    credential=benchmark_key() if provider!='local' else None
     if arm=='before':
         sys.path.insert(0,str(Path('docs/hybrid/control').resolve()))
     import engine
@@ -67,7 +69,7 @@ def run(arm,path,provider='groq'):
                     for trial in range(6):
                         try:
                             start=time.perf_counter()
-                            with model.provider(provider,api_key=model.groq_key() if provider!='local' else None) as stats:
+                            with model.provider(provider,api_key=credential) as stats:
                                 a=engine.reply(p['display'],p['style'],docs,h,q,True)
                             break
                         except RuntimeError as exc:

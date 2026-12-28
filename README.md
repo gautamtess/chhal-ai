@@ -89,7 +89,7 @@ Groq receives prompts, profile name and style, selected chat context and relevan
 
 ### Developer comparisons
 
-Only the separate benchmark scripts use the legacy GROQ_API_KEY environment variable or the local .env file. The chat application never imports or falls back to these credentials. Keep that plaintext file private.
+Groq benchmarks prompt for your Chhal account email and password and use only your saved personal key. Local runs need no credential. No shared key file is used.
 
 Run python -X utf8 benchmark_roster.py runtime/new-roster-run for the four-model sample benchmark. Use a new directory each time. Compare-Groq.cmd and compare_providers.py replay the archived three-profile comparison only. Raw results and Markdown output go to runtime. The runner spaces Groq calls and uses an isolated temporary SQLite database. It never reads personal chats or uploaded documents.
 
@@ -109,4 +109,4 @@ See [comparison and transcripts](docs/roster/Report.md) and [sample provenance](
 
 Keep credentials, application data, installed packages, models and generated test runs on the local machine. The reviewed fixture `docs/local-comparison.jsonl` is required by Compare-Groq.cmd. Include all four folders in `personalities/` and the snapshots in `docs/hybrid/control/` when sharing the source. Fresh checkouts use bundled SVG artwork for the four sample profiles. Optional local review photos take precedence when present.
 
-Keep original recordings in the ignored `personalities/<name>/videos/` directories. The prototype reads timestamped summaries from knowledge.json and editorial cues from behaviour.json. Adding a video alone does not index it. See [recording notes](research/videos.md), [Jobs](research/jobs-research.md), [Gandhi](research/gandhi-research.md) and [historical timelines](research/timelines.md). Restart the prototype after editing bundled files. Exact historical event queries such as “When was the first iPhone announcement?” use the dated catalog. Other factual questions use ranked passages.
+Keep original recordings in the ignored `personalities/<name>/videos/` directories. The prototype reads timestamped summaries from knowledge.json and editorial cues from behaviour.json. Dropping a file in that directory does not index it. For user profiles, import a recording or YouTube link from **Knowledge → Add source**. See the [speech import guide](docs/KNOWLEDGE.md#video-and-audio). See [recording notes](research/videos.md), [Jobs](research/jobs-research.md), [Gandhi](research/gandhi-research.md) and [historical timelines](research/timelines.md). Restart the prototype after editing bundled files. Exact historical event queries such as “When was the first iPhone announcement?” use the dated catalog. Other factual questions use ranked passages.

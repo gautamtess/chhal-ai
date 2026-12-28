@@ -1,6 +1,7 @@
 """Paired prototype benchmark. Each provider runs in a fresh temporary database."""
 import argparse, json, sys, tempfile, threading, time
 from pathlib import Path
+from configure_groq import benchmark_key
 from unittest.mock import patch
 import server, model
 
@@ -15,8 +16,7 @@ FACTS={
 }
 
 def run(provider,out):
-    if provider=='groq' and not model.groq_key():
-        raise SystemExit('Missing GROQ_API_KEY. Use a Free plan key in .env.')
+    credential=benchmark_key() if provider=='groq' else None
     failures=0
     with tempfile.TemporaryDirectory() as tmp, patch.object(server,'DATA',Path(tmp)),patch.object(server,'SAMPLES',server.ROOT/'docs'/'legacy-samples'), server.LocalServer(('127.0.0.1',0),server.Handler) as http:
         server.init()
@@ -25,7 +25,7 @@ def run(provider,out):
             user=Client(http.server_port,'comparison')
             user.timeout=660
             profiles=user('signup',**user.credentials)['profiles']
-            if provider=='groq': user('saveGroqKey',apiKey=model.groq_key())
+            if provider=='groq': user('saveGroqKey',apiKey=credential)
             threads={p['name']:user('newChat',id=p['id'])['chats'][-1]['id'] for p in profiles}
             assert set(threads)==set(FACTS)
             previous={}

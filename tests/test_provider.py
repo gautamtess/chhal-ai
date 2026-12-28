@@ -14,12 +14,10 @@ class TransportTests(unittest.TestCase):
         self.response=self.client.getresponse.return_value
         self.response.status=200
         self.response.read.return_value=b'{"choices":[{"finish_reason":"stop","message":{"content":"Hello!"}}]}'
-        keys=patch.object(model,'groq_key',return_value='example-test-value')
-        self.key=keys.start()
-        self.addCleanup(keys.stop)
+        self.key='example-test-value'
 
     def call(self):
-        with model.provider('groq',api_key=self.key.return_value) as stats:
+        with model.provider('groq',api_key=self.key) as stats:
             result=model.generate('Style','Greetings')
             self.assertEqual(stats['calls'],1)
             return result
@@ -46,7 +44,7 @@ class TransportTests(unittest.TestCase):
 
     def test_model_selection(self):
         for key,model_id in model.GROQ_MODELS.items():
-            with model.provider(key,api_key=self.key.return_value):
+            with model.provider(key,api_key=self.key):
                 model.generate('Style','Hi')
             payload=json.loads(self.client.request.call_args.args[2])
             self.assertEqual(payload['model'],model_id)
@@ -55,9 +53,8 @@ class TransportTests(unittest.TestCase):
             self.fail('unlisted model accepted')
 
     def test_legacy_key_is_never_a_fallback(self):
-        with model.provider('groq'), self.assertRaises(RuntimeError):
+        with patch.dict('os.environ',GROQ_API_KEY='legacy'), model.provider('groq'), self.assertRaises(RuntimeError):
             model.generate('Style','Hello')
-        self.key.assert_not_called()
         self.factory.assert_not_called()
 
     def test_key_validation(self):
@@ -72,7 +69,7 @@ class TransportTests(unittest.TestCase):
             self.assertNotIn('test-value',str(failure.exception))
 
     def test_missing_key(self):
-        self.key.return_value=''
+        self.key=''
         with self.assertRaises(RuntimeError):
             self.call()
         self.factory.assert_not_called()

@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s)
 const root=$('#app'), modal=$('#modal'), toast=$('#toast')
 const brand='<div class="brand"><img src="/mark.svg" width="39" height="39" alt="">Chhal AI</div>'
 const pages={discover:'Discover',profiles:'My profiles',chats:'Chats',requests:'Access requests'}
-const busy={saveGroqKey:'Validating…',testGroqKey:'Testing…',send:'Consulting the profile…',suggest:'Analyzing the sources…',addSource:'Extracting and indexing…',newChat:'Starting chat…',save:'Saving…'}
+const busy={saveGroqKey:'Validating…',testGroqKey:'Testing…',send:'Consulting the profile…',suggest:'Analyzing the sources…',addSource:'Processing source and indexing…',newChat:'Starting chat…',save:'Saving…'}
 let state={email:null}, page='discover', id=0, auth='login', working=false, noticeTimer, nameTimer
 const profile=i=>state.profiles.find(p=>p.id===i)
 const chat=i=>state.chats.find(c=>c.id===i)
@@ -223,7 +223,7 @@ function knowledge(p){
 }
 function addSource(source){
  show(source?'Replace source':'Add source',`<form class="stack" data-form="addSource" data-id="${source}">
- <label>Format<select name="format"><option value="file">Upload document</option><option value="text">Paste text</option><option value="url">Public web page</option></select></label>
+ <label>Format<select name="format"><option value="file">Upload document or recording</option><option value="text">Paste text</option><option value="url">Web page or YouTube video</option></select></label>
  <div id="source-input">${sourceInput('file')}</div>
  <label>Source name<input name="name" required maxlength="255" placeholder="Short label for citations"></label>
  <label>Provenance<input name="provenance" required maxlength="2048" placeholder="Author, origin and permission or license"></label>
@@ -232,9 +232,9 @@ function addSource(source){
  ${submit(source?'Replace and index':'Add and index')}</form>`)
 }
 function sourceInput(t){
- return {file:'<label>Document<input type="file" name="file" accept=".txt,.md,.pdf,.docx" required><small>TXT, Markdown, text-based PDF or DOCX · Up to 10 MiB. The original stays on this computer until the source is replaced or removed.</small></label>',
+ return {file:'<label>Document<input type="file" name="file" accept=".txt,.md,.pdf,.docx,.mp4,.webm,.mov,.mkv,.mp3,.wav,.m4a" required><small>TXT, Markdown, text PDF, DOCX, video or audio · Up to 10 MiB. The original stays on this computer until the source is replaced or removed.</small></label>',
  text:'<label>Knowledge text<textarea name="text" required rows="6" maxlength="1000000"></textarea></label>',
- url:'<label>Public URL<input name="url" type="url" required maxlength="2048" placeholder="https://…"><small>HTTPS only · HTML pages and plain text</small></label>'}[t]
+ url:'<label>Public URL<input name="url" type="url" required maxlength="2048" placeholder="https://…"><small>Public HTTPS pages or YouTube links. English captions first, then local speech recognition. Keep this window open. Processing may take several minutes.</small></label>'}[t]
 }
 const models={
  local:'Local · Qwen',

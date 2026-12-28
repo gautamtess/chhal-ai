@@ -1,18 +1,26 @@
-"""Interactive setup. No secret in shell history, process arguments or logs."""
+"""Use the authenticated participant's saved key in interactive benchmark runs."""
+from contextlib import closing
 from getpass import getpass
-from pathlib import Path
+import sqlite3
 
-def configure():
-    path=Path(__file__).with_name('.env')
-    if path.exists():
-        raise SystemExit('An .env file exists. Edit its GROQ_API_KEY setting manually to avoid overwriting other settings.')
-    print('Use a Groq Free plan key only. It will be saved in the Git-ignored local .env file.')
-    key=getpass('Paste key (hidden) and press Enter: ').strip()
-    if not key.startswith('gsk_') or not key.isascii() or not key.isprintable() or ' ' in key:
-        raise SystemExit('Unexpected key format. No file created.')
-    with path.open('x',encoding='utf-8') as out:
-        out.write('GROQ_API_KEY='+key+'\n')
-    print('Saved. Refresh Chhal AI and open a new sample chat.')
+import server
+
+
+def benchmark_key():
+    email=input('Chhal account email: ').strip().casefold()
+    password=getpass('Chhal password (hidden): ')
+    try:
+        with closing(server.connect()) as db:
+            req=server.Request(db,'')
+            user=req.one('select * from users where email=? and deleted is null',email)
+            server.verify(user,password)
+            req.email=email
+            return req.account_key()
+    except server.Problem as error:
+        raise SystemExit(str(error)) from None
+    except sqlite3.Error:
+        raise SystemExit('Start Chhal and save your personal key in Account settings first.') from None
+
 
 if __name__=='__main__':
-    configure()
+    print('Open Account settings > AI providers > Groq in the local app to save or test your key.')

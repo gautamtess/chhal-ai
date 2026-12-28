@@ -9,6 +9,7 @@ if not exist runtime mkdir runtime
 copy /Y dependencies\package*.json runtime\ >nul
 call npm.cmd ci --prefix runtime --omit=optional --no-audit --no-fund --ignore-scripts || goto fail
 "%PY%" -m pip install --only-binary=:all: --upgrade -r requirements.txt --target vendor || goto fail
+"%PY%" tools\setup_speech.py || goto fail
 "%PY%" fetch_model.py || goto fail
 echo Ready. Run Start-Chhal.cmd
 exit /b 0

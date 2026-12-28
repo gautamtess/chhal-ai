@@ -1,6 +1,7 @@
 """Live prototype comparison. Only fixed public samples and prompts, never user input."""
 import json, sys, time, threading, tempfile
 from pathlib import Path
+from configure_groq import benchmark_key
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 import server,model,engine
@@ -19,11 +20,11 @@ def capture(*args):
     drafts[key].append(result)
     return result
 
-def run(key,port,folder):
+def run(key,port,folder,credential):
     client=Client(port,key.lower())
     client.timeout=150
     state=client('signup',**client.credentials)
-    client('saveGroqKey',apiKey=model.groq_key())
+    client('saveGroqKey',apiKey=credential)
     profiles={p['name']:p for p in state['profiles']}
     assert set(profiles)==set(roster)
     chats={k:client('newChat',id=profiles[k]['id'])['chats'][-1]['id'] for k in roster}
@@ -46,15 +47,14 @@ def run(key,port,folder):
                     time.sleep(6.3*max(1,len(drafts[key])))
 
 def main(folder):
-    if not model.groq_key():
-        raise SystemExit('Missing Groq key')
+    credential=benchmark_key()
     folder.mkdir()
     with tempfile.TemporaryDirectory() as tmp,patch.object(server,'DATA',Path(tmp)),patch.object(model,'_groq',capture),server.LocalServer(('127.0.0.1',0),server.Handler) as http:
         server.init()
         threading.Thread(target=http.serve_forever,daemon=True).start()
         try:
             with ThreadPoolExecutor(4) as pool:
-                jobs=[pool.submit(run,key,http.server_port,folder) for key in model.GROQ_MODELS]
+                jobs=[pool.submit(run,key,http.server_port,folder,credential) for key in model.GROQ_MODELS]
                 for job in jobs: job.result()
         finally:
             http.shutdown()

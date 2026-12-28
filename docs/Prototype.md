@@ -42,7 +42,8 @@ The next factual turn searches the current profile using word overlap and limite
 | --- | --- |
 | TXT, Markdown, DOCX, text PDF | Up to 10 MiB and one million extracted characters per file. PDFs need a text layer and at most 300 pages. |
 | Pasted text or public HTTPS page | Saved snapshot. A changed webpage must be imported again. |
-| Video, audio, scanned images | No automatic import. The [video examples](../research/videos.md) use manually selected, timestamped summaries. |
+| Public YouTube link | English captions first. Local Whisper can transcribe accessible English speech when captions fail. |
+| Video and audio files | Up to 10 MiB and one hour. Speech only. Scans and silent footage need a text description. |
 
 ## Privacy and storage
 
