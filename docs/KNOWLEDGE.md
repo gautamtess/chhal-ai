@@ -14,7 +14,7 @@ Upload text-bearing files up to 10 MiB and 1,000,000 extracted characters each. 
 
 Use a direct public HTTPS link on port 443 for plain text or HTML up to 2,000,000 bytes. Internal, multicast and reserved IPv4 addresses are rejected, including after name resolution. The connection uses the validated IP while retaining TLS hostname checks. Redirects, compressed transfers, credentials, IPv6-only services and pages requiring browser scripts are unsupported. HTML parsing strips scripts, navigation and other common layout elements. Imported text is a snapshot. Fetching an address contacts its operator, so omit secret URL parameters.
 
-Only ingest material you have permission to use. Uploaded bytes are not saved as independent files. Extracted text, passage data, provenance and permission status live in SQLite. Source removal or replacement changes future retrieval. Historical chat responses may still contain previously available text. Sharing chat access can disclose source content through answers even when source browsing is restricted.
+Only ingest material you have permission to use. The local update after the prototype tag retains new document uploads under `data/uploads/<profile-id>/`. Back up the entire data folder with the server stopped. Extracted text, passage data, provenance and permission status live in SQLite. Source removal or replacement changes future retrieval. Historical chat responses may still contain previously available text. Sharing chat access can disclose source content through answers even when source browsing is restricted.
 
 ## Retrieval and readiness
 
@@ -48,3 +48,9 @@ Each question in the original three fixture files has a top-passage check in `te
 | Why did you become a steamboat pilot? | Childhood ambition in Hannibal, excitement on a boat's arrival |
 | What did Mr. Bixby teach you? | Identifying landmarks at night and memorizing riverbanks |
 | How did the river change in your eyes? | A ripple changed from a lovely sight to a possible navigation hazard |
+
+## Original document retention
+
+New file uploads preserve the original bytes in `<CHHAL_DATA>/uploads/<profile-id>/` using a source ID, random identifier, shortened safe name and original file type. SQLite records the supplied filename and storage name. Renaming a profile preserves its folder. Uploaded documents are outside the web root. Anyone with direct access to this directory can read them. Protect the data folder and backups accordingly.
+
+Removing or replacing a source removes its old original after the change succeeds. A failed replacement keeps the old source. Soft-deleted profiles retain documents during the 30-day recovery window. The service retries cleanup at startup and every five minutes. Do not edit the managed folder manually. Pasted text, web snapshots and uploads made before this update have no original file copy. Re-upload old documents using Replace to retain them.

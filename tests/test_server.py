@@ -135,6 +135,52 @@ class HTTPTests(unittest.TestCase):
         self.a('removeSource',id=pid,source=p['sources'][0]['id'])
         self.assertEqual(self.a('state')['profiles'][0]['sources'],[])
 
+    def test_original_isolation_recovery_and_purge(self):
+        pid = self.create()
+        self.b('signup',**self.b.credentials)
+        other = self.b('save',**dict(PROFILE,name='second'))['profiles'][0]['id']
+        raw = b'\xef\xbb\xbf'+NOTES.encode()+b'\r\n'
+        upload = dict(SOURCE,text='',fileName='../same.txt',
+                      data='data:text/plain;base64,'+base64.b64encode(raw).decode())
+        self.b('addSource',403,id=pid,**upload)
+        for client,key in ((self.a,pid),(self.b,other)):
+            client('addSource',id=key,**upload)
+            folder = server.DATA/'uploads'/str(key)
+            original, = folder.iterdir()
+            self.assertEqual(original.read_bytes(),raw)
+        self.a('save',id=pid,**dict(PROFILE,name='renamed'))
+        self.a('deleteProfile',id=pid)
+        server.init()
+        first, = server.upload_folder(pid).iterdir()
+        self.assertEqual(first.read_bytes(),raw)
+        self.a('restore',id=pid)
+        self.a('deleteProfile',id=pid)
+        self.a('deleteAccount',password=PASSWORD)
+        with patch.object(server,'now',return_value=server.now()+server.MONTH+1):
+            server.init()
+        self.assertFalse(first.exists())
+        self.assertEqual(original.read_bytes(),raw)
+
+    def test_original_replacement_and_storage_failure(self):
+        pid = self.a('save',**PROFILE)['profiles'][0]['id']
+        upload = dict(SOURCE,text='',fileName='book.md',
+                      data='data:text/plain;base64,'+base64.b64encode(NOTES.encode()).decode())
+        def add(**opts):
+            return self.a('addSource',id=pid,**upload,**opts)['profiles'][0]['sources'][0]['id']
+        sid = add()
+        folder = server.upload_folder(pid)
+        old, = folder.iterdir()
+        with patch.object(server.os,'fsync',side_effect=OSError('full')):
+            self.a('addSource',507,id=pid,replace=sid,**upload)
+        self.assertEqual(list(folder.iterdir()),[old])
+        self.assertEqual(old.read_bytes(),NOTES.encode())
+        sid = add(replace=sid)
+        self.assertFalse(old.exists())
+        current, = folder.iterdir()
+        self.assertEqual(current.read_bytes(),NOTES.encode())
+        self.a('removeSource',id=pid,source=sid)
+        self.assertFalse(current.exists())
+
     def test_request_approve_revoke_and_restore(self):
         pid = self.create('visible')
         self.b('signup',**self.b.credentials)

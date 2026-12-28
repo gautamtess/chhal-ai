@@ -215,7 +215,7 @@ function addSource(source){
  ${submit(source?'Replace and index':'Add and index')}</form>`)
 }
 function sourceInput(t){
- return {file:'<label>Document<input type="file" name="file" accept=".txt,.md,.pdf,.docx" required><small>TXT, Markdown, text-based PDF or DOCX · Up to 10 MiB</small></label>',
+ return {file:'<label>Document<input type="file" name="file" accept=".txt,.md,.pdf,.docx" required><small>TXT, Markdown, text-based PDF or DOCX · Up to 10 MiB. The original stays on this computer until the source is replaced or removed.</small></label>',
  text:'<label>Knowledge text<textarea name="text" required rows="6" maxlength="1000000"></textarea></label>',
  url:'<label>Public URL<input name="url" type="url" required maxlength="2048" placeholder="https://…"><small>HTTPS only · HTML pages and plain text</small></label>'}[t]
 }

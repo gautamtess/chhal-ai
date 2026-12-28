@@ -46,7 +46,7 @@ The next factual turn searches the current profile using word overlap and limite
 
 ## Privacy and storage
 
-**User profiles** run on local Qwen. Accounts, extracted source text, chat history and permissions live in `data/chhal.sqlite3` by default. Uploaded file bytes are discarded after extraction. Keep originals separately. Use test material only. Hidden profiles are discoverable by their owners and approved viewers. Visible private profiles accept access requests. Public profiles are open to signed-in users. Answers may disclose information even with full source sharing disabled.
+**User profiles** run on local Qwen. Accounts, extracted source text, chat history and permissions live in `data/chhal.sqlite3` by default. The local update after the prototype tag retains new document uploads under `data/uploads/<profile-id>/`. Back up the entire data folder with the server stopped. Use test material only. Hidden profiles are discoverable by their owners and approved viewers. Visible private profiles accept access requests. Public profiles are open to signed-in users. Answers may disclose information even with full source sharing disabled.
 
 **Built-in samples** also offer Groq with consent and a configured key. Groq can receive the prompt, conversation context and selected sample text. A chat keeps its provider. General explanations carry a separate label. They do not establish personal or fictional facts.
 

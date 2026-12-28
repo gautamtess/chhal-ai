@@ -131,9 +131,58 @@ def refresh(db, pid):
                (int(knowledge.ready(passages)),now(),pid))
 
 
+def upload_folder(pid):
+    folder = DATA/'uploads'/str(pid)
+    if folder.parent.resolve() != folder.parent or folder.resolve() != folder:
+        raise OSError('Invalid upload directory')
+    return folder
+
+
+def save_original(db,pid,sid,filename,raw):
+    # Keep user input out of directory names. The random ID distinguishes retries.
+    folder = upload_folder(pid)
+    folder.mkdir(parents=True,exist_ok=True)
+    label = re.sub(r'[^a-zA-Z0-9_-]', '_', Path(filename).stem)[:48]
+    leaf = f'{sid}-{secrets.token_hex(16)}-{label}{Path(filename).suffix.lower()}'
+    db.execute('insert into originals(source,filename,leaf) values(?,?,?)',(sid,filename,leaf))
+    with (folder/leaf).open('xb') as out:
+        out.write(raw)
+        out.flush()
+        os.fsync(out.fileno())
+
+
+def cleanup_originals():
+    """Run after commit or rollback. Serialize against uploads and retry on restart."""
+    root = DATA/'uploads'
+    if not root.is_dir():
+        return
+    try:
+        if root.resolve()!=root:
+            return
+        with closing(connect()) as db, db:
+            db.execute('begin immediate')
+            live = set(map(tuple,db.execute(
+                'select profile,leaf from originals join sources on sources.id=originals.source')))
+            for directory in root.iterdir():
+                if not re.fullmatch(r'[1-9][0-9]{0,18}',directory.name):
+                    continue
+                pid = int(directory.name)
+                if not directory.is_dir() or directory.resolve()!=directory:
+                    continue
+                for path in directory.iterdir():
+                    if (re.fullmatch(r'[0-9]+-[a-f0-9]{32}-[A-Za-z0-9_-]{0,48}\.(txt|md|docx|pdf)',path.name)
+                            and (pid,path.name) not in live):
+                        try:
+                            path.unlink(missing_ok=True)
+                        except OSError:
+                            print('Original file cleanup deferred.',flush=True)
+    except (OSError,sqlite3.Error):
+        print('Upload cleanup deferred.',flush=True)
+
+
 def insert(db,pid,name,provenance,body,chunks):
-    db.execute('insert into sources(profile,name,provenance,permission,body,chunks,added) values(?,?,?,1,?,?,?)',
-               (pid,name,provenance,body,json.dumps(chunks),now()))
+    return db.execute('insert into sources(profile,name,provenance,permission,body,chunks,added) values(?,?,?,1,?,?,?)',
+               (pid,name,provenance,body,json.dumps(chunks),now())).lastrowid
 
 
 def init():
@@ -145,6 +194,9 @@ def init():
         if db.execute('pragma user_version').fetchone()[0]==0:
             db.executescript((ROOT/'migrations/001.sql').read_text(encoding='utf-8-sig'))
         db.execute('begin immediate')
+        db.execute('''create table if not exists originals(
+            source integer primary key references sources(id) on delete cascade,
+            filename text not null, leaf text not null unique)''')
         purge(db)
         # Retire bundled fixtures only. ON DELETE SET NULL keeps private transcripts readable.
         if all((SAMPLES/key/'profile.json').is_file() for key in ('jobs','gandhi','rick','kishimoto')):
@@ -173,6 +225,7 @@ def init():
             for title,provenance,body in material:
                 insert(db,pid,title,provenance,body,knowledge.chunks(body))
             refresh(db,pid)
+    cleanup_originals()
 
 
 def extract(d):
@@ -182,12 +235,16 @@ def extract(d):
     provenance = field(d,'provenance',2048,not url)
     check(d.get('permission') is True, 'Confirm permission to use this material.')
     check(sum(bool(d.get(k)) for k in ['data','url','text'])==1, 'Choose one knowledge source.')
+    original = None
     try:
         if url:
             text = knowledge.extract_url(url)
             provenance = url if not provenance or provenance==url else url+' · '+provenance
         elif d.get('data'):
-            text = knowledge.extract_file(field(d,'fileName',255,False) or name,decode_data(d['data'],10))
+            filename = field(d,'fileName',255,False) or name
+            raw = decode_data(d['data'],10)
+            text = knowledge.extract_file(filename,raw)
+            original = (filename,raw)
         else:
             text = field(d,'text',1000000)
         check(0 < len(text) <= 1000000,'Use a source containing 1 to 1,000,000 extracted characters.')
@@ -197,7 +254,7 @@ def extract(d):
         raise Problem(str(exc)[:300]) from None
     except OSError:
         raise Problem('Could not read this source.') from None
-    return name,provenance,text,chunks
+    return (name,provenance,text,chunks),original
 
 
 class Request:
@@ -416,13 +473,18 @@ class Request:
             return dict(text=row['body'])
         elif action in ('addSource','removeSource'):
             if action=='addSource':
-                material = self.slow(p,extract,d)
+                material,original = self.slow(p,extract,d)
             if action=='removeSource' or d.get('replace'):
                 sid = ident(d,'source' if action=='removeSource' else 'replace')
                 cursor = self.sql('delete from sources where id=? and profile=?',(sid,pid))
                 check(cursor.rowcount,'Source unavailable.',404)
             if action=='addSource':
-                insert(self.db,pid,*material)
+                new_id = insert(self.db,pid,*material)
+                if original:
+                    try:
+                        save_original(self.db,pid,new_id,*original)
+                    except OSError:
+                        raise Problem('Could not save the original file. Check storage and permissions.',507) from None
             refresh(self.db,pid)
         elif action=='suggest':
             import engine
@@ -509,6 +571,9 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as exc:
             print('API failure:',type(exc).__name__,flush=True)
             code,result = 500,dict(error='Unexpected local server error.')
+        finally:
+            if self.path in ('/api/addSource','/api/removeSource'):
+                cleanup_originals()
         body = json.dumps(result).encode()
         self.send_response(code)
         self.send_header('Content-Type','application/json; charset=utf-8')
@@ -532,6 +597,7 @@ class LocalServer(ThreadingHTTPServer):
             self.next_cleanup = time.monotonic()+300
             with closing(connect()) as db, db:
                 purge(db)
+            cleanup_originals()
 
 
 if __name__=='__main__':
