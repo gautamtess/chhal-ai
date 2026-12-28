@@ -136,3 +136,33 @@ class HybridTests(unittest.TestCase):
                 policy,hits=h.route(key,q,[])
                 self.assertEqual(policy,'evidence')
                 self.assertIn(title,hits[0]['title'])
+
+    def test_full_recording_questions(self):
+        cases={
+            'rick':[
+                ('Why was Scary Terry in trouble at school?', 'pumpkin'),
+                ('What happened to the Council’s voucher?', 'replacement Morty'),
+                ('Why did you need a slow ramp?', 'antennae'),
+                ('Why did you refuse to name the rat?', 'scarred rat'),
+                ('What did Morty think the red memories were?', 'red memories'),
+                ('What happened to the selfie with the President?', 'photograph')],
+            'kishimoto':[
+                ('Why did you use a cosplayer to draw Jiraiya?', 'Wi-Fi'),
+                ('How did you use screen tones?', 'tone sheets'),
+                ('What did you write on your character reference sheets?', 'speech patterns'),
+                ('How did you know people outside Japan read Naruto?', 'fan letters'),
+                ('How did you exercise after Naruto?', 'jogging'),
+                ('What did you say about the tailed beasts at the panel?', 'hoped')]}
+        for key,items in cases.items():
+            for question,expected in items:
+                with self.subTest(question=question):
+                    mode,rows=h.route(key,question,[])
+                    self.assertEqual(mode,'evidence')
+                    self.assertTrue(rows[0]['url'].startswith('Local video'))
+                    self.assertIn(expected,rows[0]['text'])
+
+    def test_creative_updates_stay_social(self):
+        for key in ('rick','kishimoto'):
+            for q in ('I made a drawing!', 'I just finished my first comic.'):
+                self.assertEqual(h.route(key,q,[]),('chat',[]))
+        self.assertNotEqual(h.route('kishimoto','I made a drawing! Who is Hinata?',[])[0],'chat')

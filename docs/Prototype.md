@@ -15,8 +15,8 @@ Chhal AI lets you create a personality, give it source material and hold indepen
 | --- | ---: | --- |
 | Steve Jobs | 83 | What did Nike teach you about marketing? |
 | Mohandas Karamchand Gandhi | 84 | What is tinkathia? |
-| Rick Sanchez | 93 | Why did you call the guards robots? |
-| Masashi Kishimoto | 76 | What happened to your seinen stories? |
+| Rick Sanchez | 149 | What happened to the selfie with the President? |
+| Masashi Kishimoto | 124 | Why did you use a cosplayer to draw Jiraiya? |
 
 Each sample has 100 voice cues across 20 situations. Dated events for Jobs and Gandhi and episode metadata for Rick and Kishimoto are separate lookup tables. A voice cue can suggest humour or restraint. It cannot establish a personal memory.
 
@@ -51,12 +51,12 @@ The next factual turn searches the current profile using word overlap and limite
 
 **Personal keys** · Open **Account settings → AI providers · Groq** to validate and save a key. Each chat participant supplies their own key for every profile, including built-in samples. Removing a key pauses cloud chats but retains their history. Local Qwen needs no key. For any eligible profile, Groq can receive the prompt, profile name and style, conversation context and selected passages after the participant consents. A chat keeps its provider. General explanations carry a separate label. They do not establish personal or fictional facts.
 
-**Source distribution** includes code, SVG portraits and about 1.15 MB of JSON sample data. The app works without the original recordings. Keep the roughly 2.95 GB of MP4s under the ignored profile video folders. Use a Git archive of the locked version for distribution. Never share a copy of the entire working folder. Git ignore rules do not erase files from older commits.
+**Source distribution** includes code, SVG portraits and about 1.20 MB of JSON sample data. The app works without the original recordings. Keep the roughly 2.95 GB of MP4s under the ignored profile video folders. Use a Git archive of the locked version for distribution. Never share a copy of the entire working folder. Git ignore rules do not erase files from older commits.
 
 **Cloud storage** is unconfigured. A private archive of original media would be independent of chat retrieval. Moving files alone would not index them or synchronize user accounts. Keep the active SQLite database outside shared sync folders.
 
 ## Review boundaries
 
-The prototype demonstrates a complete local workflow. It has no hosted multi-device service. Local model responses can take over a minute. Search can miss paraphrases, and a citation does not guarantee the answer is correct. Video coverage is selective. Existing benchmark questions are known to the development team. See the [verification record](../STATUS.md) for test scope and results.
+The prototype demonstrates a complete local workflow. It has no hosted multi-device service. Local model responses can take over a minute. Search can miss paraphrases, and a citation does not guarantee the answer is correct. The [video evidence index](../research/videos.md) lists selected summaries from full audio processing of the four Rick and Kishimoto recordings. Visual-only details can be missed. Existing benchmark questions are known to the development team. See the [verification record](../STATUS.md) for test scope and results.
 
 The prototype baseline is frozen for review. Production goals and deployment decisions await separate instructions.
