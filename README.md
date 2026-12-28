@@ -81,3 +81,7 @@ Use new result names for each run. The [Groq chat endpoint](https://console.groq
 ### Current four-profile benchmark
 
 See [comparison and transcripts](docs/roster/Report.md) and [sample provenance](docs/NEW-SOURCES.md). Run python -X utf8 benchmark_roster.py runtime/another-run from a configured installation for a new set of sample-only records. The script uses transient test accounts, with one independent thread per provider and four separate chats per thread. The reviewed scores in the report apply only to the recorded run. Archived evaluations using the earlier three profiles remain available for historical reference.
+
+## Local-only files
+
+Keep credentials, application data, installed packages, models and generated test runs on the local machine. The reviewed fixture `docs/local-comparison.jsonl` is required by Compare-Groq.cmd. Include the six JSON files in `experiment/` and the snapshots in `docs/hybrid/control/` when sharing the source. Fresh checkouts use bundled SVG artwork for the four sample profiles. Optional local review photos take precedence when present.

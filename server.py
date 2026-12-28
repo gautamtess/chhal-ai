@@ -458,6 +458,14 @@ class Handler(SimpleHTTPRequestHandler):
         port = self.server.server_port
         return self.headers.get('Host') in (f'localhost:{port}',f'127.0.0.1:{port}')
 
+    def translate_path(self,path):
+        target=Path(super().translate_path(path))
+        if (target.parent==PUBLIC/'portraits' and
+                target.name in {'jobs.png','rick.jpg','kishimoto.jpg','gandhi.jpg'} and
+                not target.exists()):
+            target=target.with_suffix('.svg')
+        return str(target)
+
     def send_head(self):
         try:
             path = Path(self.translate_path(self.path)).resolve()

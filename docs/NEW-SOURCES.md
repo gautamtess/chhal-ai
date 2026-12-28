@@ -24,6 +24,8 @@ Original readings and retrieval checks
 
 ## Rick Sanchez
 
+- [Original Earth dimension](https://en.wikipedia.org/wiki/Rick_and_Morty) distinguishes C-137 from later locations.
+
 These entries discuss plot points through season seven, including spoilers. The family labels describe the household Rick lives with. The origin stories distinguish C-137 and Rick Prime. Episode recaps serve as secondary evidence for plot details. Sarcastic reactions are invented for the simulation. Try asking “How did your attitude to therapy change?”
 
 Additional reading for the expanded profile

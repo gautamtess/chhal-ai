@@ -7,3 +7,29 @@ __pycache__/
 *.log
 *.gguf
 .env
+.env.*
+!.env.example
+!.env.template
+.venv/
+venv/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.DS_Store
+Thumbs.db
+
+# Local evaluation transcripts and generated scores. Compare-Groq.cmd reads
+# the reviewed local baseline. Keep source fixtures under docs/hybrid/control.
+/docs/**/*.jsonl
+!/docs/local-comparison.jsonl
+/docs/hybrid/*.json
+
+# Internal review photos. The server falls back to bundled SVG artwork.
+/public/portraits/jobs.png
+/public/portraits/rick.jpg
+/public/portraits/kishimoto.jpg
+/public/portraits/gandhi.jpg
