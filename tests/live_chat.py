@@ -1,4 +1,5 @@
 """Optional real-model integration test. Uses only an ephemeral database."""
+import base64
 import tempfile
 import threading
 import unittest
@@ -29,5 +30,16 @@ class LiveTest(unittest.TestCase):
                 self.assertIn('farm',msg['content'].lower())
                 self.assertTrue(msg['citations'])
                 self.assertEqual(msg['mode'],'grounded')
+                # Add a file to a profile after an existing conversation has begun.
+                note = b'The orchard festival takes place in September. We celebrate the harvest with our neighbours.'
+                user('addSource',id=pid,name='Festival calendar',fileName='festival.txt',
+                     provenance='Original test note',permission=True,
+                     data='data:text/plain;base64,'+base64.b64encode(note).decode())
+                state=user('send',id=cid,content='When does the orchard festival take place?')
+                reply=state['chats'][0]['messages'][-1]
+                print(reply)
+                self.assertIn('september',reply['content'].lower())
+                self.assertIn('Festival calendar',str(reply['citations']))
+                self.assertGreater(reply['calls'],0)
             finally:
                 http.shutdown()

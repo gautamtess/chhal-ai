@@ -36,4 +36,12 @@ Thumbs.db
 
 # Local source media and transcripts. Keep only curated summaries in Git.
 /personalities/*/videos/
-/personalities/*.mp4
+/personalities/**/raw/
+/personalities/**/transcripts/
+/personalities/**/*.mp4
+/personalities/**/*.mkv
+/personalities/**/*.mov
+/personalities/**/*.webm
+/personalities/**/*.wav
+/personalities/**/*.mp3
+/personalities/**/*.m4a

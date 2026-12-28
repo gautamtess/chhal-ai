@@ -199,7 +199,7 @@ function knowledge(p){
  return back(p.display,'profile',id)+heading('Knowledge',p.owner?btn('Add source','addSource',0,'plus','primary'):'')+`
  <p>${h(p.display)} · ${p.ready?'Ready to chat':'Needs more knowledge'}</p>
  ${p.sample&&['rick','kishimoto'].includes(p.name)?'<p>Episode data adapted from <a href="https://www.tvmaze.com/" target="_blank" rel="noopener">TVmaze</a> under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Ask for a series and episode number to look up its title or air date.</p>':''}
- ${p.owner?'<p class="notice">Start with at least 30 usable words including 12 distinct content words. Include examples of how this person speaks. Review and customize the suggested style in Edit profile.</p><div class="line wrap">'+btn('Edit profile','nav',id,'edit','','edit')+(p.ready?btn('New chat','newChat',id,'plus','primary'):'')+'</div>':''}
+ ${p.owner?'<p class="notice">'+(p.ready?'Indexed sources are available for the next relevant question, even in existing chats. Earlier replies stay unchanged.':'Add at least 30 usable words including 12 distinct content words to enable chat.')+' Review the suggested voice in Edit profile.</p><div class="line wrap">'+btn('Edit profile','nav',id,'edit','','edit')+(p.ready?btn('New chat','newChat',id,'plus','primary'):'')+'</div>':''}
  <h2 class="space">Sources</h2>
  ${p.sources.map(s=>`<div class="row wrap">${icon('file')}<div class="fill">${h(s.name)}<small>${h(s.provenance)}</small><small class="green">Indexed</small></div>
  <div class="line wrap">${btn('Read','readSource',s.id)}${p.owner?btn('Replace','addSource',s.id)+tool('Remove source','removeSource',s.id,'deleted'):''}</div></div>`).join('')||empty('No sources yet.')}`
@@ -215,7 +215,7 @@ function addSource(source){
  ${submit(source?'Replace and index':'Add and index')}</form>`)
 }
 function sourceInput(t){
- return {file:'<label>Document<input type="file" name="file" accept=".txt,.md,.pdf,.docx" required><small>TXT, Markdown, text-based PDF or DOCX · Up to 10 MB</small></label>',
+ return {file:'<label>Document<input type="file" name="file" accept=".txt,.md,.pdf,.docx" required><small>TXT, Markdown, text-based PDF or DOCX · Up to 10 MiB</small></label>',
  text:'<label>Knowledge text<textarea name="text" required rows="6" maxlength="1000000"></textarea></label>',
  url:'<label>Public URL<input name="url" type="url" required maxlength="2048" placeholder="https://…"><small>HTTPS only · HTML pages and plain text</small></label>'}[t]
 }

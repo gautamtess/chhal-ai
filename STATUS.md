@@ -2,6 +2,16 @@
 
 > The personality determines how the chatbot responds. The knowledge base determines what it knows. Neither should compromise the integrity of the other.
 
+## Prototype closed · V1.0 internal review
+
+**Local Git tag** `prototype-v1.0` · [Prototype guide](docs/Prototype.md) · [Launch](http://127.0.0.1:8765/)
+
+- Completed the prototype workflow and documentation. Added upload guidance in the UI. Stopped tracking four optional review photos and retained local copies. Large media, private data, temporary results and secrets stay outside the snapshot. No history rewrite or remote push.
+- Verified 62 Python tests, 6 UI tests, JavaScript syntax and one additional real local inference test. Using an isolated database, Qwen answered the initial question in 80.02 seconds. After adding a TXT source, the same chat answered September in 51.78 seconds and cited the new Festival calendar passage. The local app returned HTTP 200 with the updated interface.
+- Known limitations include local inference latency, lexical retrieval gaps, partial video coverage and the lack of automatic audio or video ingestion. Historical reports below describe earlier builds.
+- Cloud transfer pending a verified private destination with sufficient free space. No files uploaded. The source snapshot already runs independently of the raw recordings. User data remains local.
+- No active feature development. Awaiting the owner's production goals and explicit authorization. This lock records the prototype baseline only.
+
 ## Kickoff · December 26, 2026
 
 - Done · Inspected empty workspace. Confirmed Node 26, Python 3.15, 8 GB RAM and Intel i3-8130U. Downloaded Qwen2.5 0.5B Instruct Q4_K_M. SHA-256 matches publisher metadata.

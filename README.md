@@ -2,6 +2,9 @@
 
 The personality determines how the chatbot responds. The knowledge base determines what it knows. Neither should compromise the integrity of the other.
 
+**Prototype V1.0 · Locked for internal review**
+[Read the prototype guide](docs/Prototype.md) for a product overview, verification results and storage boundaries. Production work is on hold.
+
 ## Start here
 
 On the prepared Windows PC, open http://127.0.0.1:8765/. If the service is stopped, double-click Start-Chhal.cmd in this directory, keep the console open and use the address printed. Press Ctrl+C in that console to stop. Use only test data. Create a local account, then open Discover. No credentials are built into the application.
@@ -22,11 +25,11 @@ Each folder under [personalities](personalities/) contains a complete data bundl
 | profile.json | Name, description, image reference and suggested questions |
 | knowledge.json | Sourced passages and applicable search aliases |
 | behaviour.json | Style and situation-specific voice cues |
-| catalog.json | Episode and credit records, or an empty list |
+| catalog.json | Episode and credit records or dated historical events |
 
 Research and licensing notes live in [research](research/). The [catalog importer](tools/import_catalog.py) refreshes Rick and Kishimoto metadata. Historical test inputs stay separate under docs. The existing setup, launch and evaluation commands still work from the project root.
 
-### Controlled hybrid trial
+### Sample knowledge and retrieval
 
 In Rick Sanchez and Masashi Kishimoto chats, try “What is the liquid in your portal gun?” or “What is Hinata’s kekkei genkai?” Then ask about the creator’s personal inspiration. A source about a story cannot establish the author's intent. Try “What is a storyboard?” to see a general explanation labeled as unverified. For a metadata lookup try “When did Naruto episode 1 air?” See [catalog licensing](research/catalog.md).
 
@@ -41,7 +44,7 @@ Test host used Python 3.15.2, Node.js 26.14 and Windows curl. Install Python 3.1
 .\Start-Chhal.cmd
 ~~~
 
-Setup uses npm ci with the committed lockfile, a CPU-only native package and disabled install scripts, then pip into vendor and a checksum-verified model into runtime. To check the model again run python fetch_model.py. Copy only project source, dependency manifests, personalities, docs, research, tools, tests, migrations and public assets to another machine. Exclude runtime, vendor, data and any custom private directories. Source distribution does not include the model weights. Keep third-party notices when redistributing dependencies.
+Setup uses npm ci with the committed lockfile, a CPU-only native package and disabled install scripts, then pip into vendor and a checksum-verified model into runtime. To check the model again run python fetch_model.py. Copy only project source, dependency manifests, personalities, docs, research, tools, tests, migrations and public assets to another machine. Use a Git archive for the source snapshot. Exclude .env, runtime, vendor, data, local recordings, review photos and any custom private directories. Source distribution does not include the model weights. Keep third-party notices when redistributing dependencies.
 
 On launch server.py initializes SQLite and synchronizes the four built-in profiles in place, preserving their chat histories. To independently initialize a new dataset, set CHHAL_DATA to a fresh directory outside public before launch, as in [the data guide](docs/backend.md). CHHAL_PORT changes the loopback port. CHHAL_MODEL can point to a local instruction-tuned GGUF supported by the runtime. Use an absolute path and repeat evaluation when changing models. The runtime requires a supported chat template. Offline operation after setup excludes URL import.
 
@@ -51,7 +54,7 @@ On launch server.py initializes SQLite and synchronizes the four built-in profil
 2. SQLite persists permissions, accounts, sessions, extracted source text, paragraph chunks and messages. Each request uses the authenticated participant. Generation and downloads happen outside the write lock. The server checks session, profile revision and access again before committing. Jobs run synchronously in request threads. No separate queue or database service is required.
 3. knowledge.py validates formats and creates chunks. Retrieval ranks only the current profile’s chunks by weighted lexical overlap with limited morphology and query expansion. The lexical index is computed per request. Dense embeddings and a vector database were deferred to avoid loading another model on an 8 GB PC. This misses paraphrases and does not scale to large libraries. Readiness checks usable volume and diversity, not whether someone’s personality has been captured accurately.
 4. engine.py selects evidence, constrains unsupported questions and checks generated text. Recent questions help resolve follow-ups within a single chat. Earlier generated text does not become evidence. Exact-number, quotation, entity and lexical checks can reject a draft and surface a labeled source excerpt. Missing evidence triggers rotating tone-based refusals. These safeguards cannot prove entailment or fully block prompt injection. Knowledge accessible through chat may be reproduced in replies even when full-document browsing is disabled.
-5. model.py serializes calls to a persistent Node child through private standard streams, with a 300-second inference timeout after queueing. inference.mjs uses node-llama-cpp 3.14.4 (MIT) on two CPU threads with a 2048-token window, temperature zero and cleared sequence between prompts. [Qwen2.5-0.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) is a 491 MB Apache-2.0 general-purpose model. Retrieval, generation and checks stay on this machine. Model failure returns an error. No cloud fallback.
+5. model.py serializes calls to a persistent Node child through private standard streams, with a 300-second inference timeout after queueing. inference.mjs uses node-llama-cpp 3.14.4 (MIT) on two CPU threads with a 2048-token window, temperature zero and cleared sequence between prompts. [Qwen2.5-0.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) is a 491 MB Apache-2.0 general-purpose model. With Local Qwen, retrieval, generation and checks stay on this machine. Model failure returns an error. No cloud fallback.
 
 ## Test commands
 
