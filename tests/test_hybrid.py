@@ -15,7 +15,7 @@ class HybridTests(unittest.TestCase):
             self.assertEqual(len({r['text'] for r in rows}),len(rows))
             for row in rows:
                 if row['url'].startswith('Local video · '):
-                    self.assertIn(key,('rick','kishimoto'))
+                    self.assertIn(key,('rick','kishimoto','jobs'))
                     self.assertIn(row['kind'],('personal','canon','commentary'))
                     self.assertTrue(row['aliases'])
                     self.assertRegex(row['url'],r'\d\d:\d\d:\d\d–\d\d:\d\d:\d\d$')
@@ -107,7 +107,7 @@ class HybridTests(unittest.TestCase):
             self.assertEqual(h.route(key,'Hi how are you?',[]),('chat',[]))
 
     def test_video_retrieval_and_attribution(self):
-        for key in ('rick','kishimoto'):
+        for key in ('rick','kishimoto','jobs'):
             rows=[r for r in h.records(key) if r['url'].startswith('Local video')]
             self.assertGreaterEqual(len(rows),8)
             for row in rows:
@@ -166,3 +166,21 @@ class HybridTests(unittest.TestCase):
             for q in ('I made a drawing!', 'I just finished my first comic.'):
                 self.assertEqual(h.route(key,q,[]),('chat',[]))
         self.assertNotEqual(h.route('kishimoto','I made a drawing! Who is Hinata?',[])[0],'chat')
+
+    def test_jobs_lost_interview(self):
+        for q,expected in [
+            ('Why did you call Bill Hewlett?', 'frequency counter'),
+            ('What was your first computer like?', 'teletype'),
+            ('How did you pay for the first boards?', 'Volkswagen'),
+            ('What did the mouse cost to build?', '$15'),
+            ('What did you learn from the rock tumbler?', 'polished'),
+            ('Why did you choose Adobe?', 'internal printing project'),
+            ('What was your biggest marketing mistake?', 'desktop publishing'),
+            ('Why did you call a computer a bicycle for the mind?', 'condor'),
+            ('What did you think of the web in 1995?', 'communication'),
+            ('Why did you call yourself a hippie?', 'counterculture')]:
+            with self.subTest(question=q):
+                mode,hits=h.route('jobs',q,[])
+                self.assertEqual(mode,'evidence')
+                self.assertIn('The Lost Interview',hits[0]['url'])
+                self.assertIn(expected,hits[0]['text'])

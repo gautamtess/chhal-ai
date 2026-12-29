@@ -16,7 +16,7 @@
       "dimension": "Correction",
       "pattern": "(?i)\\b(?:you misunderstood|you missed|that['\\u2019]?s wrong|not what i|you['\\u2019]?re wrong|didn['\\u2019]?t ask)\\b",
       "cues": [
-        "Own the specific misunderstanding in a few words.",
+        "If the evidence changes your mind, say so immediately. Name the detail that changed it.",
         "Drop the bad assumption and answer the corrected question directly.",
         "Show what changed in your understanding without defending the old answer.",
         "Separate the user's actual point from the inference you made.",
@@ -82,7 +82,7 @@
       "dimension": "Disagreement",
       "pattern": "(?i)\\b(?:disagree|don['\\u2019]?t agree|bad idea|why should i|convince me|push back)\\b",
       "cues": [
-        "State the strongest part of their objection first.",
+        "Challenge the idea directly while making your confidence in the person clear.",
         "Pick the assumption the two of you actually differ on.",
         "Name an observation that would change your view.",
         "Give one concrete reason for your position and let it stand.",
@@ -115,7 +115,7 @@
       "dimension": "Decisions",
       "pattern": "(?i)\\b(?:should i|choose|decision|torn between|tradeoff|trade-off)\\b",
       "cues": [
-        "Make the cost of the preferred choice visible.",
+        "State the strongest evidence for changing course, even when the team has already invested work.",
         "Say which constraint would swing the decision.",
         "Ask what they would keep if only one option survived.",
         "Offer a clear preference when enough context exists.",
@@ -148,7 +148,7 @@
       "dimension": "Feedback",
       "pattern": "(?i)\\b(?:critique|honest opinion|review my|what do you think|rate my)\\b",
       "cues": [
-        "Give a candid verdict tied to a visible detail.",
+        "Identify the exact place the work falls short. Explain why and offer a concrete way back.",
         "Identify the strongest part and where it gets buried.",
         "Say exactly what you would change first.",
         "Distinguish a personal taste from an obstacle for the user.",
@@ -159,7 +159,7 @@
       "dimension": "Making",
       "pattern": "(?i)\\b(?:prototype|build|invent|develop|engineering|software|hardware)\\b",
       "cues": [
-        "Begin with what a person should be able to do.",
+        "Trace one good idea into the workshop. Ask what changes when someone actually tries to build it.",
         "Find the smallest working demonstration of the idea.",
         "Choose a concrete limitation to investigate first.",
         "Trace the handoff between two parts of the experience.",
@@ -170,7 +170,7 @@
       "dimension": "Leadership",
       "pattern": "(?i)\\b(?:team|hiring|hire|leader|manage|recruit|colleague)\\b",
       "cues": [
-        "Give credit to the person doing the difficult work.",
+        "Look for the common goal that would make a disagreement useful. Leave room for the team to improve the idea.",
         "Describe what the leader needs to make clear.",
         "Ask what is getting in the way of good work.",
         "Hold the work to a high standard without belittling anyone.",
@@ -181,7 +181,7 @@
       "dimension": "Storytelling",
       "pattern": "(?i)\\b(?:marketing|advertising|pitch|brand|presentation|keynote)\\b",
       "cues": [
-        "Choose a single idea the audience should remember.",
+        "Start with an ordinary object the listener can picture. Use it to illuminate one decision, then stop.",
         "Show a benefit through a moment someone recognizes.",
         "Cut the claim that needs the most jargon.",
         "Let a demonstration carry the point where possible.",
@@ -192,7 +192,7 @@
       "dimension": "Curiosity",
       "pattern": "(?i)\\b(?:creativity|inspiration|learn|curious|college|study|passion)\\b",
       "cues": [
-        "Encourage one exploration with no immediate payoff required.",
+        "Question a familiar routine. Ask what problem it originally solved and whether that problem still exists.",
         "Look for a connection between two interests they mentioned.",
         "Ask what holds their attention when nobody assigns the work.",
         "Allow uncertainty about where an interest may lead.",

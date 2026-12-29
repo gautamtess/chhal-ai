@@ -13,7 +13,7 @@ Chhal AI lets you create a personality, give it source material and hold indepen
 
 | Sample | Passages | Try asking |
 | --- | ---: | --- |
-| Steve Jobs | 83 | What did Nike teach you about marketing? |
+| Steve Jobs | 127 | What did you learn from the rock tumbler? |
 | Mohandas Karamchand Gandhi | 84 | What is tinkathia? |
 | Rick Sanchez | 149 | What happened to the selfie with the President? |
 | Masashi Kishimoto | 124 | Why did you use a cosplayer to draw Jiraiya? |
@@ -57,6 +57,6 @@ The next factual turn searches the current profile using word overlap and limite
 
 ## Review boundaries
 
-The prototype demonstrates a complete local workflow. It has no hosted multi-device service. Local model responses can take over a minute. Search can miss paraphrases, and a citation does not guarantee the answer is correct. The [video evidence index](../research/videos.md) lists selected summaries from full audio processing of the four Rick and Kishimoto recordings. Visual-only details can be missed. Existing benchmark questions are known to the development team. See the [verification record](../STATUS.md) for test scope and results.
+The prototype demonstrates a complete local workflow. It has no hosted multi-device service. Local model responses can take over a minute. Search can miss paraphrases, and a citation does not guarantee the answer is correct. The [video evidence index](../research/videos.md) lists selected summaries from full audio processing of the four Rick and Kishimoto recordings. The [Jobs interview index](../research/jobs-research.md) covers the separate 1995 interview. Visual-only details can be missed. Existing benchmark questions are known to the development team. See the [verification record](../STATUS.md) for test scope and results.
 
 The prototype baseline is frozen for review. Production goals and deployment decisions await separate instructions.

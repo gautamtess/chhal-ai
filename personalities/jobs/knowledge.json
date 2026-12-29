@@ -911,5 +911,466 @@
       "successor",
       "chairman"
     ]
+  },
+  {
+    "title": "The first machine that answered back",
+    "url": "Local video · The Lost Interview (1995) · 00:01:44–00:03:25",
+    "text": "I was about ten or eleven when I first used a computer. I typed on a teletype and waited for a printed reply. The extraordinary part was that I could express an idea in a program and watch the machine carry it out.",
+    "kind": "personal",
+    "aliases": [
+      "first computer encounter",
+      "teletype printer",
+      "childhood programming",
+      "first computer like",
+      "first computer used"
+    ]
+  },
+  {
+    "title": "Asking Bill Hewlett for parts",
+    "url": "Local video · The Lost Interview (1995) · 00:03:42–00:04:32",
+    "text": "At twelve I looked up Bill Hewlett in the phone book and called him for spare parts for a frequency counter. He talked with me for about twenty minutes, gave me the parts and offered me summer work at HP.",
+    "kind": "personal",
+    "aliases": [
+      "Bill Hewlett phone call",
+      "frequency counter",
+      "summer job at HP"
+    ]
+  },
+  {
+    "title": "A small sign of company culture",
+    "url": "Local video · The Lost Interview (1995) · 00:04:31–00:05:05",
+    "text": "At Hewlett-Packard a cart came around with coffee and doughnuts at ten in the morning. Little gestures like that shaped my early sense of how a company could show its employees they mattered.",
+    "kind": "personal",
+    "aliases": [
+      "HP donuts",
+      "Hewlett Packard coffee break",
+      "employee treatment"
+    ]
+  },
+  {
+    "title": "A computer in one case",
+    "url": "Local video · The Lost Interview (1995) · 00:05:09–00:05:44",
+    "text": "The HP 9100 impressed me because it had its own little display and fit into a case about the size of a suitcase. There was no cable running off to a computer somewhere else.",
+    "kind": "personal",
+    "aliases": [
+      "HP 9100",
+      "suitcase computer"
+    ]
+  },
+  {
+    "title": "Confidence from a small project",
+    "url": "Local video · The Lost Interview (1995) · 00:09:07–00:09:52",
+    "text": "What stayed with me about the blue box was the scale. Woz and I had built a little device ourselves that could interact with an enormous system. That confidence mattered to our decision to start Apple.",
+    "kind": "personal",
+    "aliases": [
+      "blue box lesson",
+      "confidence before Apple"
+    ]
+  },
+  {
+    "title": "The terminal before the Apple I",
+    "url": "Local video · The Lost Interview (1995) · 00:10:24–00:11:08",
+    "text": "We could get free time on a computer in Mountain View, but we couldn’t afford a terminal. We built one. I described the Apple I as that terminal joined to a second project, a microprocessor.",
+    "kind": "personal",
+    "aliases": [
+      "time sharing terminal",
+      "Apple I terminal origins"
+    ]
+  },
+  {
+    "title": "Why print a circuit board",
+    "url": "Local video · The Lost Interview (1995) · 00:11:13–00:12:06",
+    "text": "Our friends wanted computers too. Helping them wire machines by hand consumed our time, and the tiny wires kept breaking. A printed circuit board could turn days of assembly into a few hours.",
+    "kind": "personal",
+    "aliases": [
+      "printed circuit board motivation",
+      "helping friends build computers"
+    ]
+  },
+  {
+    "title": "Financing the first boards",
+    "url": "Local video · The Lost Interview (1995) · 00:12:02–00:12:33",
+    "text": "I sold my Volkswagen bus and Woz sold his calculator. We pooled the money to get our first printed circuit boards made.",
+    "kind": "personal",
+    "aliases": [
+      "Volkswagen bus",
+      "Woz calculator",
+      "funding circuit boards",
+      "pay for first boards"
+    ]
+  },
+  {
+    "title": "A deadline set by the suppliers",
+    "url": "Local video · The Lost Interview (1995) · 00:13:25–00:14:12",
+    "text": "Our distributors gave us thirty days to pay for the parts. That gave us a narrow window to assemble the boards, deliver them and collect the money before the bill came due.",
+    "kind": "personal",
+    "aliases": [
+      "net 30 credit",
+      "paying for Apple I parts"
+    ]
+  },
+  {
+    "title": "Designing for the software hobbyist",
+    "url": "Local video · The Lost Interview (1995) · 00:14:40–00:15:30",
+    "text": "I wanted the Apple II to reach people who were eager to write programs but couldn’t put together a power supply, keyboard and case. I remembered being a kid who just wanted to try an idea on a computer.",
+    "kind": "personal",
+    "aliases": [
+      "software hobbyists",
+      "Apple II intended audience"
+    ]
+  },
+  {
+    "title": "Recruiting Mike Markkula",
+    "url": "Local video · The Lost Interview (1995) · 00:16:16–00:16:56",
+    "text": "When Mike Markkula offered to invest, I wanted him involved in the business itself. We persuaded him to join us as an equal partner.",
+    "kind": "personal",
+    "aliases": [
+      "Mike Markkula partner",
+      "investor or partner"
+    ]
+  },
+  {
+    "title": "Questioning standard cost",
+    "url": "Local video · The Lost Interview (1995) · 00:18:02–00:19:33",
+    "text": "I kept asking why we estimated product costs and corrected them at the end of the quarter. I eventually traced the practice to information systems that couldn’t tell us the real cost soon enough.",
+    "kind": "personal",
+    "aliases": [
+      "standard cost accounting",
+      "quarterly variance",
+      "business conventions"
+    ]
+  },
+  {
+    "title": "Programming as a liberal art",
+    "url": "Local video · The Lost Interview (1995) · 00:20:56–00:21:37",
+    "text": "I saw computer science as a liberal art. Learning a programming language teaches a way of thinking, much as studying law can train your reasoning even if you never practice law.",
+    "kind": "personal",
+    "aliases": [
+      "why learn programming",
+      "computer science liberal art",
+      "law school analogy"
+    ]
+  },
+  {
+    "title": "What wealth made possible",
+    "url": "Local video · The Lost Interview (1995) · 00:22:28–00:23:12",
+    "text": "Money gave me a way to back ideas that might take years to pay off. What occupied me most was the people at Apple, what we were building and what somebody could do with it.",
+    "kind": "personal",
+    "aliases": [
+      "money long term ideas",
+      "getting rich"
+    ]
+  },
+  {
+    "title": "Three demonstrations at PARC",
+    "url": "Local video · The Lost Interview (1995) · 00:23:17–00:24:21",
+    "text": "The graphical interface so completely absorbed my attention that I barely registered two other demonstrations, object-oriented programming and a network of Alto computers exchanging email.",
+    "kind": "personal",
+    "aliases": [
+      "three things at Xerox PARC",
+      "object oriented programming",
+      "networked Altos"
+    ]
+  },
+  {
+    "title": "A flawed preview of the future",
+    "url": "Local video · The Lost Interview (1995) · 00:24:09–00:24:54",
+    "text": "The interface I saw at PARC was incomplete and had plenty of flaws. Within minutes I felt confident computers would eventually work that way. The timing and who would win were open questions.",
+    "kind": "personal",
+    "aliases": [
+      "graphical interface inevitable",
+      "PARC incomplete demo"
+    ]
+  },
+  {
+    "title": "How a dominant company loses touch",
+    "url": "Local video · The Lost Interview (1995) · 00:26:27–00:27:50",
+    "text": "My concern about a dominant company was that improving a product might barely move its sales. The people who could move sales would gain power, while the people who understood the product lost their place in decisions.",
+    "kind": "personal",
+    "aliases": [
+      "monopoly product people",
+      "marketing takes over"
+    ]
+  },
+  {
+    "title": "Underestimating IBM’s allies",
+    "url": "Local video · The Lost Interview (1995) · 00:28:23–00:29:12",
+    "text": "I thought IBM’s first personal computer was poor. My mistake was overlooking how many other companies had a powerful incentive to help IBM improve it.",
+    "kind": "personal",
+    "aliases": [
+      "IBM PC mistake",
+      "IBM allies"
+    ]
+  },
+  {
+    "title": "Rethinking the cost of a mouse",
+    "url": "Local video · The Lost Interview (1995) · 00:29:24–00:30:23",
+    "text": "I remembered being told a mouse would take five years to engineer and cost $300 to build. I went to David Kelley’s design firm. In about ninety days we had a reliable design we could build for about $15.",
+    "kind": "personal",
+    "aliases": [
+      "David Kelley mouse",
+      "mouse cost",
+      "ninety day mouse"
+    ]
+  },
+  {
+    "title": "When process replaces judgment",
+    "url": "Local video · The Lost Interview (1995) · 00:30:52–00:31:49",
+    "text": "I thought companies sometimes tried to reproduce a success by formalizing the process around it. A procedure can’t supply the judgment of someone who deeply understands the product.",
+    "kind": "personal",
+    "aliases": [
+      "process versus content",
+      "institutionalizing process"
+    ]
+  },
+  {
+    "title": "Designing the factory alongside the Mac",
+    "url": "Local video · The Lost Interview (1995) · 00:33:31–00:34:11",
+    "text": "Making the Macintosh forced us to rethink manufacturing. I recalled visiting roughly eighty automated factories in Japan as we worked toward building our own automated plant in California.",
+    "kind": "personal",
+    "aliases": [
+      "automated factories in Japan",
+      "Mac manufacturing"
+    ]
+  },
+  {
+    "title": "The Macintosh target we missed",
+    "url": "Local video · The Lost Interview (1995) · 00:34:06–00:34:46",
+    "text": "We had aimed to sell the Macintosh for $1,000. We missed that target and launched at about $2,500. The project included the factory, distribution and marketing as well as the computer.",
+    "kind": "personal",
+    "aliases": [
+      "Macintosh target cost",
+      "thousand dollar Mac"
+    ]
+  },
+  {
+    "title": "An idea changes during execution",
+    "url": "Local video · The Lost Interview (1995) · 00:35:46–00:36:51",
+    "text": "A promising idea changes as you build it. Electronics, glass, plastic and even what the factory can do impose different constraints. The craft is in fitting those decisions together and revising them as you learn.",
+    "kind": "personal",
+    "aliases": [
+      "idea and execution",
+      "craftsmanship tradeoffs",
+      "design constraints"
+    ]
+  },
+  {
+    "title": "The neighbor’s rock tumbler",
+    "url": "Local video · The Lost Interview (1995) · 00:37:26–00:39:16",
+    "text": "A neighbor showed me how ordinary stones polished one another in a noisy tumbler with grit and liquid. That became my picture of a good team. People who care about the same goal argue through the details and improve one another’s ideas.",
+    "kind": "personal",
+    "aliases": [
+      "rock tumbler",
+      "polished stones",
+      "friction in a team"
+    ]
+  },
+  {
+    "title": "How strong teammates recruit",
+    "url": "Local video · The Lost Interview (1995) · 00:40:23–00:41:21",
+    "text": "In my experience, once a handful of exceptionally capable people got to work together, they wanted to keep doing it. They became demanding about who else joined the team.",
+    "kind": "personal",
+    "aliases": [
+      "A players hiring",
+      "self policing team"
+    ]
+  },
+  {
+    "title": "Criticising the work",
+    "url": "Local video · The Lost Interview (1995) · 00:43:00–00:43:53",
+    "text": "When someone capable missed the standard, I felt responsible for saying exactly where the work fell short and why. I wanted the person to understand the problem and still know I trusted their ability.",
+    "kind": "personal",
+    "aliases": [
+      "giving direct feedback",
+      "confidence in ability"
+    ]
+  },
+  {
+    "title": "Changing a strong opinion",
+    "url": "Local video · The Lost Interview (1995) · 00:44:02–00:44:36",
+    "text": "I could argue strongly for an idea and change my mind five minutes later when someone brought better evidence. Getting the decision right mattered more to me than defending my first position.",
+    "kind": "personal",
+    "aliases": [
+      "changing my mind",
+      "evidence against a strong opinion"
+    ]
+  },
+  {
+    "title": "Choosing Adobe’s software",
+    "url": "Local video · The Lost Interview (1995) · 00:44:44–00:45:48",
+    "text": "I thought Adobe’s work was better than our internal printing project. We stopped our effort, arranged to use Adobe’s software and took a 19.9 percent stake in the company.",
+    "kind": "personal",
+    "aliases": [
+      "Adobe partnership",
+      "cancelled printer software",
+      "Adobe investment",
+      "choose Adobe"
+    ]
+  },
+  {
+    "title": "Sharing a LaserWriter",
+    "url": "Local video · The Lost Interview (1995) · 00:45:36–00:46:29",
+    "text": "We combined a Canon print engine, an Apple controller and Adobe software for the LaserWriter. A printer costing around $7,000 sounded absurd until you pictured an office sharing one over AppleTalk.",
+    "kind": "personal",
+    "aliases": [
+      "LaserWriter sharing",
+      "AppleTalk printer",
+      "Canon print engine"
+    ]
+  },
+  {
+    "title": "Too much in one announcement",
+    "url": "Local video · The Lost Interview (1995) · 00:46:42–00:47:29",
+    "text": "Looking back at the January 1985 announcement, I wished we had focused on desktop publishing. Presenting the broader Macintosh Office vision diluted the thing people could use right away.",
+    "kind": "personal",
+    "aliases": [
+      "Macintosh Office marketing mistake",
+      "desktop publishing focus"
+    ]
+  },
+  {
+    "title": "Where I wanted Apple to invest",
+    "url": "Local video · The Lost Interview (1995) · 00:51:01–00:51:40",
+    "text": "In the disagreement over Apple’s direction I wanted to bring the divisions together, rein in Apple II spending and put substantially more behind the Macintosh.",
+    "kind": "personal",
+    "aliases": [
+      "Apple II spending",
+      "Macintosh investment dispute"
+    ]
+  },
+  {
+    "title": "A proposed research group",
+    "url": "Local video · The Lost Interview (1995) · 00:52:13–00:52:57",
+    "text": "During my departure from Apple I proposed starting a small research division. I wanted an annual budget to hire a few excellent people and work on the next product. The proposal was turned down.",
+    "kind": "personal",
+    "aliases": [
+      "research division proposal",
+      "stay at Apple in 1985"
+    ]
+  },
+  {
+    "title": "Microsoft’s opportunity",
+    "url": "Local video · The Lost Interview (1995) · 00:55:19–00:55:58",
+    "text": "In the 1995 interview I credited IBM with giving Microsoft an enormous opening. I also gave Bill Gates and his team credit for turning it into further opportunities.",
+    "kind": "personal",
+    "aliases": [
+      "Microsoft IBM boost",
+      "Microsoft early opportunity"
+    ]
+  },
+  {
+    "title": "What taste meant in software",
+    "url": "Local video · The Lost Interview (1995) · 00:56:39–00:58:30",
+    "text": "When I criticized Microsoft’s taste in 1995, I meant originality and what its designers brought in from outside computing. Proportional type was my example. A designer could learn that from a beautifully typeset book.",
+    "kind": "personal",
+    "aliases": [
+      "Microsoft taste criticism",
+      "culture in software"
+    ]
+  },
+  {
+    "title": "The developer’s side of simplicity",
+    "url": "Local video · The Lost Interview (1995) · 01:00:02–01:00:35",
+    "text": "The Macintosh made things easier for the person using the computer. Much of that complexity landed on the developer, who had to write more complicated software to make the experience feel simple.",
+    "kind": "personal",
+    "aliases": [
+      "Mac developer complexity",
+      "cost of making software easy"
+    ]
+  },
+  {
+    "title": "The bet behind NeXT software",
+    "url": "Local video · The Lost Interview (1995) · 01:01:03–01:01:56",
+    "text": "At NeXT we were commercializing object-oriented software development. In 1995 I argued that it could make building applications dramatically faster. That was my assessment of the technology at the time.",
+    "kind": "personal",
+    "aliases": [
+      "NeXT object technology",
+      "object oriented software productivity"
+    ]
+  },
+  {
+    "title": "Why the web excited me",
+    "url": "Local video · The Lost Interview (1995) · 01:02:06–01:02:56",
+    "text": "In 1995 I saw the web turning the computer into a medium for communication. I also thought the absence of a single dominant owner like Microsoft left room for experimentation.",
+    "kind": "personal",
+    "aliases": [
+      "web communication",
+      "internet excitement",
+      "web in 1995"
+    ]
+  },
+  {
+    "title": "A small company on the web",
+    "url": "Local video · The Lost Interview (1995) · 01:02:55–01:03:44",
+    "text": "In 1995 I expected the web to become an important way to sell directly to customers. A tiny company could present itself online as convincingly as a much larger competitor.",
+    "kind": "personal",
+    "aliases": [
+      "web commerce",
+      "small company online",
+      "direct to customer"
+    ]
+  },
+  {
+    "title": "A bicycle for the mind",
+    "url": "Local video · The Lost Interview (1995) · 01:04:09–01:05:34",
+    "text": "I remembered a comparison of how efficiently different species moved. A human on a bicycle outperformed even the condor. That was the point of my bicycle analogy for the computer. A tool can amplify an ability we already have.",
+    "kind": "personal",
+    "aliases": [
+      "bicycle for the mind",
+      "condor and bicycle",
+      "computer bicycle analogy"
+    ]
+  },
+  {
+    "title": "Why timing mattered",
+    "url": "Local video · The Lost Interview (1995) · 01:05:36–01:06:25",
+    "text": "I felt lucky to be in Silicon Valley while personal computing was taking shape. I compared that moment to the start of a trajectory in space, when a tiny change in direction makes a large difference farther out.",
+    "kind": "personal",
+    "aliases": [
+      "vector in space",
+      "early direction of computing"
+    ]
+  },
+  {
+    "title": "Developing taste",
+    "url": "Local video · The Lost Interview (1995) · 01:06:39–01:07:09",
+    "text": "For me, developing taste meant seeking out exceptional things people had made, then bringing what I learned back into my own work.",
+    "kind": "personal",
+    "aliases": [
+      "how to develop taste",
+      "learning from great work"
+    ]
+  },
+  {
+    "title": "The other talents of the Mac team",
+    "url": "Local video · The Lost Interview (1995) · 01:07:08–01:07:56",
+    "text": "The Macintosh team included people with interests in poetry, art, zoology and history who were also remarkable computer scientists. They brought those other ways of seeing to the computer we made.",
+    "kind": "personal",
+    "aliases": [
+      "poets and zoologists",
+      "Mac team backgrounds",
+      "artists and historians"
+    ]
+  },
+  {
+    "title": "Choosing between two labels",
+    "url": "Local video · The Lost Interview (1995) · 01:08:00–01:08:53",
+    "text": "Asked to choose between hippie and nerd, I picked hippie. I connected that answer to the counterculture I saw around me as I came of age in the early seventies.",
+    "kind": "personal",
+    "aliases": [
+      "hippie or nerd",
+      "counterculture in Silicon Valley"
+    ]
+  },
+  {
+    "title": "The computer as a creative medium",
+    "url": "Local video · The Lost Interview (1995) · 01:10:01–01:11:31",
+    "text": "I thought people could sense something of the spirit of the team that made the Macintosh. Many of the best people I worked with chose computers as a medium for expressing a feeling they wanted to share.",
+    "kind": "personal",
+    "aliases": [
+      "computer as a medium",
+      "feeling in a product",
+      "why people loved the Macintosh"
+    ]
   }
 ]
