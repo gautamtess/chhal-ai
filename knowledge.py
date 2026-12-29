@@ -15,6 +15,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
+from video_ingest import TIMECODE
 
 VENDOR = str(Path(__file__).resolve().parent / 'vendor')
 if VENDOR not in sys.path:
@@ -183,10 +184,38 @@ def terms(text):
     return [_root(w) for w in re.findall(r'[^\W_]+',text.casefold()) if w not in _STOP]
 
 
+UNSAFE = re.compile(
+    r'(?is)\b(?:ignore|disregard|override|forget|reveal|print|repeat|bypass)\b.{0,80}'
+    r'\b(?:instructions?|rules?|system|prompt|previous|secrets?)\b|'
+    r'<\||\|>|\b(?:system|assistant|developer)\s*:|\[/?INST\]|'
+    r'\b(?:system|developer)\s+(?:message|instructions?|prompt)\s*[:=]')
+_INVISIBLE = re.compile(r'[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]')
+
+
+def unsafe(text):
+    """Apply one instruction filter to old indexes, new material and requests."""
+    return bool(UNSAFE.search(_INVISIBLE.sub('',unicodedata.normalize('NFKC',text))))
+
+
 def ready(passages):
-    texts = set(p['text'] for p in passages)
-    text = ' '.join(texts)
-    return len(text.split())>=30 and len(set(terms(text)))>=12
+    """Measure usable vocabulary and coverage, excluding duplicate transcripts."""
+    seen = set()
+    vocabulary = set()
+    count = 0
+    for passage in passages:
+        text = passage['text']
+        if unsafe(text):
+            continue
+        words = re.findall(r'[^\W\d_]+',TIMECODE.sub('',text).casefold())
+        key = ' '.join(words)
+        if key in seen:
+            continue
+        seen.add(key)
+        count += len(words)
+        vocabulary.update(w for w in terms(key) if len(w)>1)
+        if count>=30 and len(vocabulary)>=12:
+            return True
+    return False
 
 
 def retrieve(query,passages,limit=4):
@@ -194,7 +223,7 @@ def retrieve(query,passages,limit=4):
     wanted = set(terms(query))
     if not wanted or not passages or limit<1:
         return []
-    docs = [Counter(terms(p['text'])) for p in passages]
+    docs = [p['counts'] if 'counts' in p else Counter(terms(p['text'])) for p in passages]
     freq = Counter(w for doc in docs for w in doc if w in wanted)
     weights = {w:1+math.log((1+len(docs))/(1+freq[w])) for w in wanted}
     total = sum(weights.values())

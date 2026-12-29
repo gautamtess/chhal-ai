@@ -447,6 +447,55 @@ class HTTPTests(unittest.TestCase):
                 self.assertEqual(db.execute('select count(*) from users').fetchone()[0],1)
 
 
+    def test_duplicate_upload_before_transcription(self):
+        pid = self.create()
+        self.a('addSource',409,id=pid,**SOURCE)
+        upload = dict(SOURCE,text='',fileName='lesson.mp4',data='data:video/mp4;base64,YWJj')
+        with patch.object(server.video_ingest,'ingest',return_value=(NOTES+' Another chapter.','speech')) as ingest:
+            self.a('addSource',id=pid,**upload)
+            server.init()
+            self.a('addSource',409,id=pid,**upload)
+            self.assertEqual(ingest.call_count,1)
+        self.assertEqual(len(self.a('state')['profiles'][0]['sources']),2)
+
+    def test_exact_expiry_offline(self):
+        pid = self.create()
+        deleted=server.now()
+        with patch.object(server,'now',return_value=deleted):
+            self.a('deleteProfile',id=pid)
+            self.a('deleteAccount',password=PASSWORD)
+        with patch.object(server,'now',return_value=deleted+server.MONTH):
+            server.init()
+            self.a('recover',401,**self.a.credentials)
+            with closing(server.connect()) as db:
+                self.assertEqual(db.execute('select count(*) from profiles').fetchone()[0],0)
+
+    def test_readiness_upgrade_and_restart(self):
+        pid = self.create()
+        with closing(server.connect()) as db, db:
+            db.execute('update profiles set ready=0 where id=?',(pid,))
+        server.init()
+        self.assertTrue(self.a('state')['profiles'][0]['ready'])
+        with closing(server.connect()) as db:
+            rev = db.execute('select revision from profiles').fetchone()[0]
+        server.init()
+        with closing(server.connect()) as db:
+            self.assertEqual(rev,db.execute('select revision from profiles').fetchone()[0])
+            self.assertEqual(db.execute('pragma user_version').fetchone()[0],2)
+            self.assertFalse(db.execute('pragma foreign_key_check').fetchall())
+
+    def test_recover_maintenance(self):
+        with server.LocalServer(('127.0.0.1',0),server.Handler) as http:
+            with patch.object(server,'connect',side_effect=server.sqlite3.OperationalError('private fixture')):
+                with self.assertLogs('chhal',level='WARNING') as messages:
+                    http.service_actions()
+                self.assertNotIn('private fixture',str(messages.output))
+            self.assertLessEqual(http.next_cleanup-server.time.monotonic(),30)
+            http.next_cleanup = 0
+            http.service_actions()
+            self.assertGreater(http.next_cleanup-server.time.monotonic(),200)
+
+
 if __name__=='__main__':
     unittest.main()
 

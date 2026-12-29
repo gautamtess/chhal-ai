@@ -90,10 +90,17 @@ def _groq(system,prompt,tokens):
         conn.close()
 
 def _reader(proc, output):
-    for line in proc.stdout:
-        if line.startswith("RESULT "):
-            output.put(json.loads(line[7:]))
-    output.put(None)
+    try:
+        for line in proc.stdout:
+            if line.startswith("RESULT "):
+                result = json.loads(line[7:])
+                if not isinstance(result,dict):
+                    break
+                output.put(result)
+    except (OSError,ValueError):
+        pass
+    finally:
+        output.put(None)
 
 @atexit.register
 def close():
@@ -113,10 +120,13 @@ def generate(system, prompt, tokens=75):
     with _mutex:
         if not _worker or _worker.poll() is not None:
             _output = Queue()
-            _worker = subprocess.Popen(["node", "inference.mjs"],cwd=Path(__file__).parent,
-                stdin=subprocess.PIPE,stdout=subprocess.PIPE,encoding="utf-8",
+            try:
+                _worker = subprocess.Popen(["node", "inference.mjs"],cwd=Path(__file__).parent,
+                stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,encoding="utf-8",
                 env={k:v for k,v in os.environ.items() if k.upper()!='GROQ_API_KEY'},
                 creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+            except OSError:
+                raise RuntimeError('Local inference unavailable. Check Node installation.') from None
             Thread(target=_reader,args=(_worker,_output),daemon=True).start()
         try:
             _worker.stdin.write(json.dumps(dict(system=system,prompt=prompt,tokens=tokens))+"\n")
@@ -125,6 +135,10 @@ def generate(system, prompt, tokens=75):
         except (Empty, OSError):
             close()
             result = None
-        if not result or not result.get('answer'):
+        if result is None:
+            close()
+        if not result or not isinstance(result.get('answer'),str) or not result['answer'].strip():
             raise RuntimeError('Local inference failed. Check Node, model and runtime setup.')
+        if state and result.get('firstTokenMs') is not None:
+            state.setdefault('firstTokenMs', result['firstTokenMs'])
         return result['answer'].strip()

@@ -1,0 +1,372 @@
+I think yeah now we can say the prototype is locked. We can start production work here onwards.
+
+Chhal AI V1.0 — Production Development Goals
+
+1. Production objective
+Transform the approved prototype into a stable, reliable, secure, maintainable, and fully functional application ready for its first internal release.
+Parameter	Requirement
+Project	Chhal AI (छल)
+Version	1.0
+Budget	₹0
+Development deadline	December 31, 2026
+Planned release	January 1, 2027
+Deployment	Local machine
+Release audience	Internal testing
+Preserve all approved prototype functionality, design decisions, and user experience improvements.
+2. Requirements consolidation
+Before beginning production development
+- Review the original project requirements.
+- Review all subsequent clarifications and feedback.
+- Review the approved prototype implementation.
+- Identify incomplete functionality, temporary implementations, technical debt, and outstanding defects.
+- Prepare a production readiness checklist.
+- Establish measurable acceptance criteria for every feature.
+The latest explicitly approved decisions take precedence over conflicting earlier requirements.
+3. Production engineering goals
+3.1 Application architecture
+- Establish a modular and maintainable codebase.
+- Separate frontend, backend, database, AI inference, knowledge processing, and storage responsibilities.
+- Eliminate unnecessary dependencies and redundant code.
+- Replace temporary implementations, mock functionality, and hardcoded application data.
+- Centralize application configuration.
+- Implement consistent error handling and logging.
+- Maintain compatibility with future architectural expansion without implementing future features prematurely.
+Retain existing prototype components wherever they meet production standards. Avoid unnecessary rewrites.
+3.2 User management
+Complete and verify
+- Email-based registration and authentication.
+- Secure credential management.
+- Persistent session management.
+- Account settings.
+- Logout and session invalidation.
+- Account deletion restrictions.
+- Account restoration within 30 days.
+- Permanent account deletion after retention expiry.
+Prevent account deletion while active personality profiles exist.
+3.3 Personality profile management
+Complete and verify
+- Multiple profiles per user.
+- Unique profile names and availability checks.
+- Profile pictures and descriptions.
+- Profile editing.
+- Single ownership per profile.
+- Private-by-default profile creation.
+- Continuous knowledge base expansion.
+- Profile readiness assessment.
+- Profile deletion and restoration.
+Ensure that profile modifications persist correctly across application restarts.
+3.4 Visibility and access management
+Implement and validate the complete permission model.
+Profile type	Discoverability	Interaction
+Public	All registered users	All registered users
+Private and visible	All registered users	Owner and approved users
+Private and hidden	Owner and approved users	Owner and approved users
+Complete the implementation of
+- Access requests.
+- Request approval and rejection.
+- Direct access grants.
+- Access revocation.
+- Visibility changes.
+- Immediate enforcement of permission changes during active conversations.
+Enforce authorization at the backend level.
+3.5 Knowledge management
+Productionize the knowledge ingestion pipeline.
+- Support all agreed V1 input formats.
+- Support knowledge ingestion through web links.
+- Validate uploaded files.
+- Extract and preprocess content.
+- Generate and maintain searchable knowledge indexes.
+- Display ingestion progress and status.
+- Handle failed ingestion gracefully.
+- Support continuous knowledge additions.
+- Maintain strict separation between personality knowledge bases.
+- Ensure newly ingested knowledge becomes available for subsequent conversations.
+- Prevent duplicate processing wherever practical.
+Maintain local storage without introducing commercial storage quotas or subscription mechanisms in V1.
+3.6 Chat functionality
+Complete and verify
+- One personality per chat.
+- Multiple independent chats per personality.
+- Persistent conversation history.
+- Conversation continuity.
+- Starting, reopening, and deleting conversations.
+- Accurate handling of follow-up questions.
+- Reliable message delivery.
+- Appropriate loading and response-generation indicators.
+- Graceful recovery from interrupted or failed AI responses.
+Ensure that application restarts do not cause unintended conversation loss.
+3.7 Deletion and retention management
+Implement the complete 30-day retention lifecycle.
+
+When a profile is deleted
+- Immediately remove it from discovery.
+- Prevent further interaction.
+- Preserve existing conversation history.
+- Allow restoration within 30 days.
+- Restore eligible interaction permissions when the profile becomes available again.
+- Permanently remove the profile and associated knowledge after retention expiry.
+When interaction permissions change, preserve historical conversations according to the agreed requirements while preventing unauthorized new interactions.
+
+Ensure retention expiry is enforced even if the application was offline when the deadline passed.
+4. AI intelligence and personality quality
+This is the most important production objective of Chhal AI.
+
+The application must deliver a convincing, consistent, and knowledge-grounded personality interaction experience.
+4.1 Personality consistency
+Ensure that each personality demonstrates its own
+- Communication style
+- Vocabulary
+- Tone
+- Attitude
+- Humor
+- Temperament
+- Opinions and beliefs
+- Knowledge boundaries
+- Reasoning patterns
+Personality characteristics must remain consistent throughout extended conversations.
+
+Avoid generic assistant-like responses wherever the available personality material supports a more distinctive answer.
+4.2 Knowledge-grounded reasoning
+The AI must be capable of
+- Retrieving relevant information from the personality's knowledge base.
+- Combining information from multiple relevant sources.
+- Understanding the intent behind user questions.
+- Applying documented experiences and principles to unfamiliar situations.
+- Responding naturally without unnecessarily reproducing source material.
+- Distinguishing documented information from hypothetical interpretations.
+The chatbot should demonstrate the ability to reason from the personality's knowledge while remaining faithful to the available evidence.
+4.3 AI hallucination prevention
+Treat hallucination prevention as a core engineering responsibility.
+
+The chatbot must avoid inventing
+- Personal experiences
+- Historical events
+- Relationships
+- Achievements
+- Opinions
+- Beliefs
+- Quotations
+- Unsupported factual information
+Implement and evaluate
+- Retrieval relevance thresholds.
+- Evidence sufficiency checks.
+- Context filtering.
+- Knowledge isolation.
+- Source traceability.
+- Unsupported claim detection.
+- Personality-consistent fallback responses.
+The underlying language model's general knowledge must not be used to silently fill factual gaps in a personality's knowledge base.
+
+When sufficient information is unavailable, the personality should communicate uncertainty naturally and consistently with its established character.
+4.4 Personality readiness
+Profiles containing insufficient usable knowledge must remain unavailable for conversation.
+
+Establish and validate a practical readiness assessment.
+
+The assessment should consider knowledge quality, relevance, coverage, and successful processing.
+
+A profile must become eligible for interaction once sufficient knowledge has been added and processed successfully.
+4.5 Continuous personality improvement
+Ensure that a personality can improve over time through additional knowledge ingestion.
+
+Validate that
+- Previously unsupported questions can be answered after relevant knowledge is added.
+- Newly added knowledge is available without recreating the profile.
+- Existing conversations remain intact.
+- Knowledge additions do not cause unrelated personality degradation.
+5. User interface and experience
+Polish the approved prototype into a consistent production-quality interface.
+
+Preserve the approved visual direction and workflows.
+
+Address
+- Layout inconsistencies.
+- Typography and spacing.
+- Navigation consistency.
+- Form validation.
+- Loading states.
+- Empty states.
+- Error states.
+- Success notifications.
+- Confirmation dialogs for destructive actions.
+- Long conversation handling.
+- Long profile names and descriptions.
+- Different supported desktop screen resolutions.
+- Application responsiveness during background processing.
+Ensure every visible interactive element performs its intended function.
+
+Remove unfinished controls, placeholder content, development indicators, and unnecessary debugging information from the release build.
+6. Performance and reliability
+Optimize application performance within the limitations of the available local hardware.
+
+Measure and improve
+- Application startup time.
+- Page loading time.
+- Profile discovery performance.
+- Knowledge ingestion time.
+- Retrieval latency.
+- AI response generation time.
+- Time to first generated token.
+- Memory consumption.
+- CPU and GPU utilization.
+- Database query performance.
+- Performance during extended conversations.
+Establish realistic performance baselines and document measured improvements.
+
+Ensure that long-running operations do not unnecessarily freeze the application.
+
+Handle unavailable AI services, corrupted files, insufficient resources, and interrupted operations gracefully.
+7. Security and data integrity
+Implement production-level safeguards for
+- Authentication and authorization.
+- Password storage.
+- Session management.
+- User data isolation.
+- Private profile protection.
+- Knowledge base isolation.
+- File upload validation.
+- Safe URL ingestion.
+- Prompt injection through knowledge sources.
+- Sensitive information in application logs.
+- Unauthorized database and file access.
+- Data consistency during failed operations.
+Keep source code, runtime databases, uploaded knowledge, generated indexes, credentials, and local AI model files appropriately separated.
+
+Ensure private runtime data cannot be accidentally committed to the source code repository.
+8. Production testing and quality assurance
+Establish a comprehensive, repeatable testing strategy.
+8.1 Functional testing
+Test all application features through
+- Unit testing.
+- Integration testing.
+- End-to-end testing.
+- Regression testing.
+- Negative testing.
+- Boundary condition testing.
+- Permission and authorization testing.
+- Data persistence testing.
+- Failure and recovery testing.
+Verify complete user journeys using multiple independent user accounts.
+8.2 AI response quality testing
+Maintain a reusable benchmark of at least 50 test cases per sample personality.
+
+For three sample personalities, execute a minimum of 150 evaluation cases.
+Test category	Cases per personality
+Direct factual questions	10
+Opinions and beliefs	5
+Personality consistency	5
+Hypothetical situations	5
+Unsupported questions	5
+Misleading questions	5
+Multi-turn conversations	5
+Hallucination challenges	5
+Knowledge isolation and updates	5
+Total	50
+Evaluate both factual correctness and behavioral consistency.
+8.3 AI quality targets
+Use the following previously proposed production targets.
+Quality metric	Target
+Factual accuracy	≥ 95%
+Knowledge grounding	≥ 95%
+Personality consistency	≥ 90%
+Correct handling of unsupported questions	≥ 95%
+Conversational continuity	≥ 90%
+Knowledge isolation	100%
+Fabricated direct quotations	0
+Unauthorized private knowledge disclosure	0
+Define evaluation methodology and scoring criteria before testing.
+
+Report actual measured results, including failures and limitations. Never manipulate evaluation criteria to achieve passing scores.
+8.4 Regression testing
+Repeat relevant evaluation suites whenever changes are made to
+- AI models.
+- Embedding models.
+- System prompts.
+- Personality instructions.
+- Retrieval algorithms.
+- Knowledge processing.
+- Conversation memory.
+- Application architecture.
+Maintain historical results to identify improvements and regressions.
+9. Defect management
+Maintain a centralized defect register.
+
+Classify defects according to severity.
+Severity	Description
+Critical	Security breaches, data loss, unauthorized access, application failure
+High	Broken core functionality, significant AI failures, incorrect permissions
+Medium	Partial functionality issues, recoverable errors, workflow problems
+Low	Minor visual inconsistencies and cosmetic defects
+Production release requirements
+- Zero unresolved critical defects.
+- Zero unresolved high-severity defects.
+- All core user journeys successfully verified.
+- Remaining lower-severity defects documented and assessed.
+Every resolved defect must undergo appropriate regression testing.
+10. Release preparation
+Prepare a clean, reproducible V1.0 release.
+
+Deliver
+- Production-ready source code.
+- Dependency definitions.
+- Database initialization and migration scripts.
+- Local installation instructions.
+- Application startup and shutdown instructions.
+- Configuration documentation.
+- Sample personality initialization.
+- Tested release build.
+- Functional testing report.
+- AI quality evaluation report.
+- Performance report.
+- Known limitations.
+- Release notes.
+- Future development backlog.
+Provide a simple application launch mechanism suitable for a non-technical user.
+
+Verify installation and startup from a clean environment using the documented procedure.
+11. Production scope boundaries
+The following remain outside V1.0 scope.
+- Voice interaction and voice cloning.
+- Multiple personalities within a single conversation.
+- Native Android and iOS applications.
+- Commercial cloud deployment.
+- Paid subscriptions.
+- Storage monetization.
+- Official identity verification systems.
+- Additional recommendations previously deferred by the product owner.
+- Any new feature outside the approved requirements and prototype feedback.
+Do not expand the product scope without explicit approval.
+12. Definition of Done
+Chhal AI V1.0 will be considered production-ready when
+- [ ] All approved functional requirements are implemented.
+- [ ] All accepted prototype feedback is incorporated.
+- [ ] All temporary implementations are replaced or removed.
+- [ ] All core application workflows function successfully.
+- [ ] Authentication and permissions are verified.
+- [ ] Knowledge ingestion and retrieval are reliable.
+- [ ] Personality behavior is consistent.
+- [ ] Hallucination prevention measures are implemented and evaluated.
+- [ ] AI quality benchmarks have been executed.
+- [ ] AI quality targets are met or outstanding deviations are explicitly accepted by the product owner.
+- [ ] Data persistence and retention workflows are verified.
+- [ ] Performance has been measured and optimized.
+- [ ] No critical or high-severity defects remain.
+- [ ] Regression testing is complete.
+- [ ] A clean installation has been successfully verified.
+- [ ] Release documentation is complete.
+- [ ] The application operates within the zero-budget constraint.
+- [ ] The production release is ready for internal use.
+13. Engineering manager execution directive
+Once prototype approval is granted, take complete ownership of production development.
+
+You are authorized to independently plan, prioritize, delegate, implement, refactor, test, debug, and optimize the application within the agreed scope.
+
+Maintain a persistent production development tracker that distinguishes completed, in-progress, pending, and blocked work.
+
+Do not stop after preparing plans, conducting audits, or identifying deficiencies. Continue through implementation, remediation, testing, and verification.
+
+Do not seek approval for routine technical decisions. Escalate genuine blockers, significant scope changes, or decisions requiring product-owner intervention.
+
+Provide meaningful milestone updates without interrupting development unnecessarily.
+
+The ultimate objective is to deliver a fully functional, thoroughly tested, reliable, and release-ready Chhal AI V1.0 that preserves the approved prototype experience and fulfills the original product vision.

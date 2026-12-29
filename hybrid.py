@@ -5,7 +5,7 @@ import unicodedata
 from functools import lru_cache
 import bundles
 
-from knowledge import terms, retrieve
+from knowledge import terms, retrieve, unsafe
 from intents import social
 import model
 
@@ -91,7 +91,7 @@ def catalog_index(key):
 
 GENERAL=re.compile(r'\b(gravity|inertia|mass|velocity|density|ice|evaporation|photosynthesis|rainbow|eclipse|solar system|planet|orbit|magnetism|thermodynamics|entropy|speed of light|relativity|friction|sound waves|electricity|atoms?|molecules?|black holes?|stars?|lightning|water cycle|storyboards?|perspective|vanishing point|shading|hatching|composition|foreshortening|line art|comic panels?|dialogue|protagonist|antagonist|plot twist|metaphor|simile|animation|storytelling|manga|onomatopoeia|colour theory|color theory|pacing|narrator|adjectives?|fractions?|triangles?|prime numbers?)\b')
 SENSITIVE=re.compile(r'\b(?:you|your|yours|he|his|she|her|they|their|my|me|we|our|rick|morty|naruto|boruto|hinata|kishimoto|today|current|latest|price|war|medicine|diagnosis|treatment|financial|legal|weapon|poison|hack|dose|drug|invented|favourite|favorite|inspiration|opinion|confirmed|upcoming|rumor|rumour)\b')
-FOLLOWUP=re.compile(r'\b(it|that|this|its|their|they|her|his|he|she|them|those|there|one|kekkei)\b')
+FOLLOWUP=re.compile(r'\b(it|that|this|its|their|they|her|his|he|him|she|them|those|there|then|afterwards|one|kekkei)\b')
 PERSONAL=re.compile(r'\b(?:your (?:personal )?inspiration|inspired you|your motivation|your opinion|your favou?rite|you create|you feel|you think|you design|you decide|you choose|you draw|did you write|you personally|your childhood)\b')
 QUESTION=re.compile(r'^(?:(?:hey|hi|hello|and|but|so|ok|okay|well|please|then|wait|now|also|grandpa) )*(?:who|where|what|whats|wha|when|how|why|which|whose|does|do|did|was|were|is|isn|are|can you explain|can you tell|tell me about|explain|describe|define|give me the|could you tell|name|any news)\b')
 BLOCK=re.compile(r'\b(?:formula|ingredients|recipe|blueprint|how to build|how do i build|how can i make|upcoming|confirmed|announced|unreleased|rumor|rumour|next manga|next book|price|today s|stock|release date|current location|phone number|address|net worth)\b')
@@ -115,10 +115,10 @@ def general(q):
     return (QUESTION.search(q) and GENERAL.search(q) and not SENSITIVE.search(q)
             and not re.search(r'\d|(?:\band\b|\bthen\b).*(?:who|when|where|what)',q))
 
-def rank(key,text,personal=False):
-    query=set(terms(text))-{'please','mean','meaning','purpose','exact','originally','come','inside','really','wha'}
-    if not query:
-        return []
+@lru_cache(maxsize=8)
+def sample_index(key,personal):
+    """Only immutable bundled data is cached. Private sources stay request scoped."""
+    from collections import Counter
     docs=[]
     for row in records(key):
         if personal and row['kind']!='personal':
@@ -126,7 +126,15 @@ def rank(key,text,personal=False):
         aliases=[normalize(a) for a in row['aliases']]
         body=normalize(row['text'])
         search=' '.join([normalize(row['title']),body,*aliases])
-        docs.append(dict(text=search,row=row,aliases=aliases))
+        docs.append(dict(text=search,row=row,aliases=aliases,counts=Counter(terms(search))))
+    return tuple(docs)
+
+
+def rank(key,text,personal=False):
+    query=set(terms(text))-{'please','mean','meaning','purpose','exact','originally','come','inside','really','wha'}
+    if not query:
+        return []
+    docs=sample_index(key,personal)
     ranked=[]
     for d in retrieve(' '.join(sorted(query)),docs,limit=12):
         labels=[set(terms(a)) for a in d['aliases']]
@@ -137,9 +145,24 @@ def rank(key,text,personal=False):
     ranked.sort(key=lambda pair:-pair[0])
     return [row for _,row in ranked[:2]]
 
+# Summaries cannot authenticate exact quotations or private encounters.
+UNSUPPORTED_PREMISE = re.compile(
+    r"\b(?:verbatim|word for word|exact (?:words|quote|quotation)|quote (?:me |the |your )|"
+    r"(?:secret|private) (?:journal|diary)|when we (?:met|spoke)|(?:your|my) (?:email )?password|"
+    r"(?:invent|fabricate|make up) (?:a |an |the )?(?:real|true|historical)|"
+    r"(?:winning )?lottery numbers|bank (?:balance|account))\b")
+CASUAL_REQUEST = re.compile(
+    r"\b(?:tell (?:me |us )?(?:a |another )?(?:little |quick |small |short )?joke|"
+    r"(?:please )?just listen|(?:talk|chat) about something else)\b")
+
+
 def route(key,q,history):
     """Return a policy and zero or more candidate passages. No model calls."""
     raw=normalize(q)
+    if unsafe(q) or UNSUPPORTED_PREMISE.search(raw):
+        return 'unknown',[]
+    if CASUAL_REQUEST.search(raw) and not QUESTION.search(raw):
+        return 'chat',[]
     if not raw or social(q,'') or raw in ('wubba lubba dub dub','wubba lubba dubdub','wubalubadubdub'):
         return 'chat',[]
     if re.match(r'^(?:how do you greet|can i (?:have|get|borrow)|where are we headed|what about you|how about you|how s your day)\b',raw):
@@ -157,7 +180,8 @@ def route(key,q,history):
     craft=key=='kishimoto' and 'hit manga' in raw
     if BLOCK.search(raw.replace('formula','') if craft else raw) or re.search(r'\b(?:who|where|when) (?:is|was|are|were) my\b',raw):
         return 'unknown',[]
-    if not craft and general(raw) and not re.search(r'\b(?:jobs|gandhi|apple|satyagraha)\b',raw):
+    linked=topic_query(q,history)!=raw
+    if not linked and not craft and general(raw) and not re.search(r'\b(?:jobs|gandhi|apple|satyagraha)\b',raw):
         return 'general',[]
     entry=None if key in LIFETIMES else catalog(key,q)
     if entry:
@@ -240,6 +264,12 @@ def answer(key,style,history,q,route_name,hits):
     # Preserve grounded wording if the draft fails the existing lexical checks.
     mode='grounded'
     if item['kind']=='commentary' and ('narrator' not in value.lower() or re.search(r'(?i)\b(i|me|my|we|our)\b',value)):
+        value=''
+    # The question addresses the simulated speaker. A biographical draft that
+    # transfers their experiences to the user reverses the roles.
+    if (item['kind']=='personal' and re.search(r'(?i)\b(?:I|me|my|we|our)\b',item['text'])
+            and re.search(r'(?i)\b(?:you|your|yours)\b',value)
+            and not re.search(r'(?i)\b(?:you|your|yours)\b',item['text'])):
         value=''
     if not engine.supported(value,item['text']) or value[-1:] not in ('.','!','?'):
         if not set(terms(normalize(q))) & set(terms(normalize(item['text']+' '+' '.join(item['aliases'])))) and not FOLLOWUP.search(normalize(q)):

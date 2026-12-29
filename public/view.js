@@ -43,7 +43,7 @@ export function chatProvider(chat,profile,ready){
 }
 export function portrait(p,cls='avatar'){
  const url = p?.picture || ''
- const initial=esc((p?.display || p?.name || '?').trim()[0].toUpperCase())
+ const initial=esc((Array.from((p?.display || p?.name || '').trim())[0]||'?').toUpperCase())
  if (!/^\/portraits\/[\w.-]+\.(?:jpe?g|png)$/i.test(url) && !/^data:image\/(jpeg|png|webp);base64,/i.test(url))
    return '<span class="monogram '+cls+'" aria-hidden="true">'+initial+'</span>'
  return '<img class="'+cls+'" src="'+esc(url)+'" alt="">'
@@ -57,6 +57,14 @@ export function canSend(profile){
 }
 export function chatTitle(chat){
  return chat.messages.find(m=>m.role==='user')?.content || 'New chat'
+}
+// A maximum of 20 full turns per DOM insertion. The complete thread stays in state.
+export function historyPage(messages,end=messages.length){
+ const start=Math.max(0,end-40)
+ return {earlier:start,items:messages.slice(start,end)}
+}
+export function uploadStatus(seconds){
+ return 'Indexing source · '+Math.floor(seconds/60)+'m '+(seconds%60)+'s'
 }
 export function expiry(timestamp){
  return new Date((timestamp+2592000)*1000).toLocaleString('en',{dateStyle:'medium',timeStyle:'short'})

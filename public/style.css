@@ -110,7 +110,7 @@ img.cover{display:block;object-position:center}
 .preview{width:74px;height:74px;font-size:34px}
 .box{background:#fff;border:1px solid var(--rule);border-radius:16px;margin-top:24px;padding:clamp(19px,3vw,35px);max-width:875px}
 .box p{margin:12px 0}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .row{padding:15px 0;border-bottom:1px solid var(--rule)}
 .row>.fill{min-width:min(185px,100%)}
 .row .recent{flex:1;font-size:16px;min-width:0}
@@ -125,7 +125,17 @@ main:has(.conversation){padding-block:0}
 .conversation{height:100dvh;display:flex;flex-direction:column;gap:13px;padding-bottom:15px}
 .top{border-bottom:1px solid var(--rule);padding:17px 0}
 .top h1{font-size:25px;letter-spacing:-.03em}
-#log{overflow:auto;flex:1}
+#log{overflow:auto;flex:1;overflow-anchor:none;min-height:120px;scrollbar-gutter:stable}
+.earlier{margin:0 auto 20px;color:var(--green);font-size:14px}
+#ingestion,.indexing{padding:13px;border-radius:12px;background:var(--mist);color:var(--green);font-size:14px}
+.indexing p{margin:9px 0 15px;color:var(--ink)}
+.provider label,dialog h2,.pair label{min-width:0}
+button,dialog{overflow-wrap:anywhere}
+.card .name{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+@media(prefers-reduced-motion:reduce){
+ button,.card{transition:none}
+ .card:hover{transform:none}
+}
 .transcript,.compose{max-width:780px;width:100%;margin:auto}
 .transcript{font-size:16px;padding:10px;line-height:1.75}
 .welcome{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;margin-top:8vh}

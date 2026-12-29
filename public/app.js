@@ -1,11 +1,12 @@
-import {chatProvider, esc as h, icon, attr, btn, tool, labels, portrait, filterProfiles, canSend, chatTitle, expiry} from './view.js'
+import {chatProvider, esc as h, icon, attr, btn, tool, labels, portrait, filterProfiles, canSend, chatTitle, expiry, historyPage, uploadStatus} from './view.js'
 
 const $=s=>document.querySelector(s)
 const root=$('#app'), modal=$('#modal'), toast=$('#toast')
 const brand='<div class="brand"><img src="/mark.svg" width="39" height="39" alt="">Chhal AI</div>'
 const pages={discover:'Discover',profiles:'My profiles',chats:'Chats',requests:'Access requests'}
-const busy={saveGroqKey:'Validating…',testGroqKey:'Testing…',send:'Consulting the profile…',suggest:'Analyzing the sources…',addSource:'Processing source and indexing…',newChat:'Starting chat…',save:'Saving…'}
+const busy={saveGroqKey:'Validating…',testGroqKey:'Testing…',suggest:'Analyzing the sources…',newChat:'Starting chat…',save:'Saving…'}
 let state={email:null}, page='discover', id=0, auth='login', working=false, noticeTimer, nameTimer
+let ingestion=null
 const profile=i=>state.profiles.find(p=>p.id===i)
 const chat=i=>state.chats.find(c=>c.id===i)
 const chats=()=>state.chats.slice().reverse()
@@ -18,19 +19,25 @@ function notify(message,error=false){
  noticeTimer=setTimeout(()=>toast.textContent='',error?8200:4200)
 }
 async function api(action,body={}){
+ const account=state.email
  let res
  try {
    res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,expectedEmail:action==='state'&&!state.email?undefined:state.email})})
  } catch { throw Error('Cannot reach Chhal AI. Check that the local server is running.') }
  const data=await res.json().catch(()=>({error:'Unexpected server response. Try again.'}))
  if(!res.ok || data.error){
-   if(res.status===401 && state.email) signedOut()
+   if(res.status===401 && account && account===state.email) signedOut()
    if(data.deleted){auth='recover'; render()}
-   throw Error(data.error || 'Could not complete this action.')
+   throw Object.assign(Error(data.error || 'Could not complete this action.'),{status:res.status})
  }
  return data
 }
 function signedOut(){
+ clearTimeout(nameTimer)
+ if(ingestion)clearInterval(ingestion.timer)
+ ingestion=null
+ modal.replaceChildren()
+ toast.textContent=''
  state={email:null}; auth='login'; go('discover',0,true)
 }
 function go(next,i=0,replace=false){
@@ -84,6 +91,7 @@ function shell(){
  <button id="shade" aria-label="Close menu" ${attr('closeMenu')}></button>
  <aside><div class="line spread">${brand}${tool('Close menu','closeMenu',0,'close')}</div>
  ${btn('Create profile','nav',0,'plus','primary','edit')}
+ <div id="ingestion" hidden></div>
  <nav>${Object.entries(pages).map(([key,text])=>`<button ${attr('nav',0,key)} ${page===key?'aria-current="page"':''}>${icon(key)}${text}${key==='requests'&&count?`<span class="count">${count}</span>`:''}</button>`).join('')}</nav>
  <div class="recents"><div class="overline">Recent chats</div>
  ${chats().slice(0,8).map(chatLink).join('')||'<small>No conversations yet.</small>'}</div>
@@ -95,6 +103,7 @@ function render(){
  document.body.classList.remove('open')
  if(!state.email) return signIn()
  shell()
+ updateIngestion()
  const p=profile(id)
  const views={
    discover:discover,profiles:myProfiles,requests:accessRequests,
@@ -167,7 +176,7 @@ function profilePage(p){
   ${p.owner?accessBlock(p)+btn('Delete profile','deleteProfile',p.id,'deleted','danger space'):''}`
 }
 function accountSettings(){
- return heading('Account settings')+`<section class="box stack"><h2>${h(state.email)}</h2><p>This account is local to this device. Email verification is unavailable in this prototype.</p>
+ return heading('Account settings')+`<section class="box stack"><h2>${h(state.email)}</h2><p>This account is local to this device. Your email address is your sign-in name and is not verified.</p>
  <div>${btn('Sign out','logout',0,'logout')}</div></section>
  <section class="box stack"><h2>AI providers · Groq</h2>
  <strong>${state.groqReady?'Personal key saved':'No personal key saved'}</strong>
@@ -222,6 +231,7 @@ function knowledge(p){
  <div class="line wrap">${btn('Read','readSource',s.id)}${p.owner?btn('Replace','addSource',s.id)+tool('Remove source','removeSource',s.id,'deleted'):''}</div></div>`).join('')||empty('No sources yet.')}`
 }
 function addSource(source){
+ if(ingestion)return notify('A source is already processing. Wait for it to finish before adding another.',true)
  show(source?'Replace source':'Add source',`<form class="stack" data-form="addSource" data-id="${source}">
  <label>Format<select name="format"><option value="file">Upload document or recording</option><option value="text">Paste text</option><option value="url">Web page or YouTube video</option></select></label>
  <div id="source-input">${sourceInput('file')}</div>
@@ -229,7 +239,68 @@ function addSource(source){
  <label>Provenance<input name="provenance" required maxlength="2048" placeholder="Author, origin and permission or license"></label>
  <label class="check"><input type="checkbox" name="permission" required>I have permission to use this material for this profile.</label>
  ${source?'<small>Replacing this source leaves previous messages unchanged.</small>':''}
- ${submit(source?'Replace and index':'Add and index')}</form>`)
+ ${submit(source?'Replace and index':'Add and index')}</form>
+ <div class="indexing" hidden><strong role="timer">Processing source…</strong>
+ <p>Keep this tab open. You can continue using Chhal AI while the source is processed. Editing this profile or its access settings may interrupt indexing.</p>
+ ${btn('Continue browsing','close')}</div>`)
+}
+function updateIngestion(){
+ if(!ingestion)return
+ const label=uploadStatus(Math.floor((Date.now()-ingestion.start)/1000))
+ const panel=$('#ingestion')
+ if(panel){
+   panel.hidden=false
+   panel.textContent=label
+ }
+ const status=modal.querySelector('.indexing strong')
+ if(status)status.textContent=label
+}
+// A slow download or transcription must not hold the global interaction lock.
+// Never replace another page's state with a delayed upload response.
+async function indexSource(form,fields,replace){
+ if(working||ingestion)return
+ if(replace&&!window.confirm('Replace this source and remove its previous original file once indexing succeeds?'))return
+ const job=ingestion={start:Date.now(),id,timer:setInterval(updateIngestion,1000)}
+ form.hidden=true
+ const progress=modal.querySelector('.indexing')
+ progress.hidden=false
+ const error=modal.querySelector('.dialog-error')
+ error.textContent=''
+ updateIngestion()
+ try{
+   fields.permission=true;fields.id=job.id
+   if(replace)fields.replace=replace
+   if(fields.file){
+     if(!fields.file.size)throw Error('Choose a file that contains data.')
+     if(fields.file.size>10485760)throw Error('Use a file up to 10 MiB.')
+     fields.data=await dataURL(fields.file)
+     fields.fileName=fields.file.name;delete fields.file
+   }
+   if(ingestion!==job)return
+   const result=await api('addSource',fields)
+   if(ingestion!==job)return
+   if(form.isConnected)modal.close()
+   notify('Source indexed.')
+   const updated=result.profiles.find(p=>p.id===job.id)
+   if(updated&&!working&&!modal.open&&['profile','knowledge'].includes(page)&&id===job.id){
+     state.profiles=state.profiles.map(p=>p.id===job.id?updated:p)
+     render()
+   }
+ }catch(e){
+   if(ingestion!==job)return
+   if(form.isConnected&&modal.open){
+     form.hidden=false
+     progress.hidden=true
+     error.textContent=e.message
+     error.scrollIntoView({block:'nearest'})
+   }else notify('Source processing failed. '+e.message,true)
+ }finally{
+   clearInterval(job.timer)
+   if(ingestion===job){
+     ingestion=null
+     if($('#ingestion'))$('#ingestion').hidden=true
+   }
+ }
 }
 function sourceInput(t){
  return {file:'<label>Document<input type="file" name="file" accept=".txt,.md,.pdf,.docx,.mp4,.webm,.mov,.mkv,.mp3,.wav,.m4a" required><small>TXT, Markdown, text PDF, DOCX, video or audio · Up to 10 MiB. The original stays on this computer until the source is replaced or removed.</small></label>',
@@ -255,6 +326,11 @@ function message(m,p){
  return `<div class="answer">${portrait(p)}<div class="fill"><small>${mode}${timing}</small><div class="pre">${h(m.content)}</div>
  ${m.citations?.length?`<details><summary>Sources (${m.citations.length})</summary>${m.citations.map(citation).join('')}</details>`:''}</div></div>`
 }
+function transcript(c,p,end){
+ const {earlier,items}=historyPage(c.messages,end)
+ return (earlier?btn('Show earlier messages ('+earlier+')','earlier',earlier,'','earlier'):'')+
+   items.map(m=>message(m,p)).join('')
+}
 function conversation(c){
  const p=profile(c.profile), ok=canSend(p)
  const provider=chatProvider(c,p,state.groqReady)
@@ -270,7 +346,7 @@ function conversation(c){
  ${p&&!p.deleted?btn('View profile','nav',p.id,'','quiet','profile'):''}
  ${ok?tool('New chat','newChat',p.id,'plus'):''}${tool('Delete chat','deleteChat',c.id,'deleted')}</div>
  ${ok?`<div class="provider">${picker}${p.cloudAllowed&&!state.groqReady?btn('Add key in Account settings','nav',0,'','link','account'):''}${blocked?'<small>'+reason+'. Start a new local chat to continue.</small>':''}<label class="check" id="cloudNote" ${cloud&&!blocked?'':'hidden'}><input type="checkbox" id="consent" ${cloud&&c.messages.length?'checked':''}>I agree to send prompts, selected chat context, profile name, style and relevant knowledge excerpts to Groq for this chat. Avoid personal details.</label></div>`:''}
- <div id="log" role="log"><div class="transcript">${c.messages.length?c.messages.map(m=>message(m,p)).join(''):
+ <div id="log" role="log" aria-label="Conversation" tabindex="0"><div class="transcript">${c.messages.length?transcript(c,p):
  `<div class="welcome">${portrait(p||c,'avatar preview')}<h2>Chat with ${h(c.name)}</h2><p>Say hello or ask a question. Profile facts use sources. General model explanations are labeled.</p>
  ${ok?(p.questions||[]).map(q=>btn(q,'question',0,'chats','',q)).join(''):''}</div>`}</div></div>
  ${ok&&!blocked?`<form class="compose" data-form="send"><textarea id="message" rows="2" name="content" maxlength="4000" required placeholder="Message ${h(c.name)}" aria-label="Message"></textarea><button class="primary" aria-label="Send message" type="submit">${icon('send')}</button></form>
@@ -295,11 +371,12 @@ function confirmAction(action,i){
 async function task(action,node,fn){
  if(working)return
  working=true
+ const draft=action==='send'?$('#message').value:null
  const button=node?.matches('form')?node.querySelector('button[type=submit]'):node
  const original=button?.innerHTML
  const box=modal.open?$('.dialog-error'):null
  if(box)box.textContent=''
- if(button){button.disabled=true;if(busy[action]&&action!=='send')button.textContent=busy[action]}
+ if(button){button.disabled=true;if(busy[action])button.textContent=busy[action]}
  const started=Date.now()
  const timer=action==='send'?setInterval(()=>{
    const pending=$('#provisional .thinking')
@@ -314,9 +391,15 @@ async function task(action,node,fn){
      if($('.welcome'))$('.welcome').hidden=false
      if($('#message')){
        $('#message').readOnly=false
-       $('#message').value=$('#message').dataset.draft||$('#message').value
+       $('#message').value=draft
+       $('#message').focus()
      }
-     if (/unavailable|denied|insufficient knowledge|Groq is disabled/i.test(e.message)) await refresh()
+     if ([403,409].includes(e.status)||/insufficient knowledge/i.test(e.message)){
+       try{
+         await refresh()
+         if($('#message'))$('#message').value=draft
+       }catch(err){notify(err.message,true)}
+     }
    }
  } finally {
    clearInterval(timer)
@@ -336,6 +419,19 @@ document.addEventListener('click',ev=>{
  const {action,arg}=node.dataset, i=Number(node.dataset.id)
  switch(action){
  case 'retry':return start()
+ case 'earlier':{
+   const log=$('#log'), c=chat(id)
+   const oldHeight=log.scrollHeight
+   node.outerHTML=transcript(c,profile(c.profile),i)
+   log.scrollTop+=log.scrollHeight-oldHeight
+   log.focus({preventScroll:true})
+   return
+ }
+ case 'deny':{
+   const verb=profile(i).requests.includes(arg)?'Deny the access request from ':'Revoke individual access for '
+   if(!window.confirm(verb+arg+'?'))return
+   break
+ }
  case 'close':return modal.close()
  case 'menu':return document.body.classList.add('open')
  case 'closeMenu':return document.body.classList.remove('open')
@@ -376,7 +472,7 @@ document.addEventListener('click',ev=>{
    state=await api(action,{id:i,email:arg})
    if(action==='logout')return signedOut()
    if(action==='newChat')return go('chat',chats().find(c=>c.profile===i).id)
-   if(action==='restore')return go('profile',i)
+   if(action==='restore'){notify('Profile restored.');return go('profile',i)}
    if(action==='request')notify('Access request sent.')
    if(action==='deny'||action==='grant')notify('Access updated.')
    render()
@@ -391,6 +487,7 @@ document.addEventListener('submit',ev=>{
  ev.preventDefault()
  const form=ev.target,action=form.dataset.form,i=Number(form.dataset.id)
  const fields=Object.fromEntries(new FormData(form))
+ if(action==='addSource')return indexSource(form,fields,i)
  task(action,form,async()=>{
    let payload=fields
    if(action==='saveGroqKey')form.reset()
@@ -401,14 +498,6 @@ document.addEventListener('submit',ev=>{
      fields.picture=file.size?await dataURL(file):form.elements.picture.dataset.removed?'':profile(id)?.picture||''
      fields.shareSources=!!fields.shareSources
      if(id)fields.id=id
-   }else if(action==='addSource'){
-     fields.permission=true;fields.id=id
-     if(i)fields.replace=i
-     if(fields.file){
-       if(fields.file.size>10485760)throw Error('Use a file up to 10 MB.')
-       fields.data=await dataURL(fields.file)
-       fields.fileName=fields.file.name;delete fields.file
-     }
    }else if(action==='send'){
      fields.id=id;fields.content=fields.content.trim()
      if(!fields.content)throw Error('Enter a message.')
@@ -418,7 +507,6 @@ document.addEventListener('submit',ev=>{
      form.dataset.cloud=String(fields.cloudConsent)
      if($('#provider'))$('#provider').disabled=true
      $('#message').readOnly=true
-     $('#message').dataset.draft=fields.content
      $('#message').value=''
      if($('.welcome'))$('.welcome').hidden=true
      $('.transcript').insertAdjacentHTML('beforeend','<div id="provisional"><div class="question pre">'+h(fields.content)+'</div><p class="thinking">Composing a reply…</p></div>')
@@ -439,9 +527,9 @@ document.addEventListener('submit',ev=>{
      notify('Profile saved.')
      return go(id?'profile':'knowledge',saved.id,true)
    }
-   if(action==='deleteProfile')return go('deleted',0,true)
+   if(action==='deleteProfile'){notify('Profile deleted. You can restore it for 30 days.');return go('deleted',0,true)}
+   if(action==='deleteChat')notify('Chat deleted.')
    if(action==='deleteChat'&&page==='chat')return go('chats',0,true)
-   if(action==='addSource')notify('Source indexed.')
    if(action==='removeSource')notify('Source removed from future retrieval.')
    if(action==='grant'){notify('Access granted.');form.reset()}
    render()
@@ -463,13 +551,17 @@ document.addEventListener('input',e=>{
  if(f.name==='name'&&page==='edit'&&!modal.open){
    clearTimeout(nameTimer)
    const hint=$('#availability'), value=f.value
+   f.setCustomValidity('')
    if(!f.validity.valid){hint.textContent='Use 3–40 letters, numbers, periods, hyphens or underscores.';return}
    if(value.toLowerCase()===profile(id)?.name.toLowerCase()){hint.textContent='Current profile name.';return}
    hint.textContent='Checking availability…'
    nameTimer=setTimeout(async()=>{
      try{
        const data=await api('available',{name:value})
-       if(f.value===value)hint.textContent=data.available?'Name available.':'This name is taken.'
+       if(f.value===value&&f.isConnected){
+         hint.textContent=data.available?'Name available.':'This name is taken.'
+         f.setCustomValidity(data.available?'':'Choose a different profile name.')
+       }
      }catch(e){hint.textContent=e.message}
    },300)
  }

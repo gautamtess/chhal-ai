@@ -1,9 +1,9 @@
-# Chhal AI (छल) · Local prototype
+# Chhal AI (छल) · Internal Windows candidate
 
 The personality determines how the chatbot responds. The knowledge base determines what it knows. Neither should compromise the integrity of the other.
 
-**Prototype V1.0 · Locked for internal review**
-[Read the prototype guide](docs/Prototype.md) for a product overview, verification results and storage boundaries. Production work is on hold.
+**V1.0 production development in progress**
+[Read the prototype guide](docs/Prototype.md) for a product overview, verification results and storage boundaries. See [release gates](docs/Production.md), [installation and rollback](docs/Release.md) and [benchmark results](docs/V1-quality-results.md).
 
 ## Start here
 

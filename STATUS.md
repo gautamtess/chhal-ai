@@ -2,6 +2,12 @@
 
 > The personality determines how the chatbot responds. The knowledge base determines what it knows. Neither should compromise the integrity of the other.
 
+## Production development authorized · 29 December 2026
+
+[Current tracker, defects and release gates](docs/Production.md) · [Operator instructions](docs/Release.md) · [Quality results](docs/V1-quality-results.md)
+
+Approved prototype baseline 73ba964. Production work has started. Earlier hold instructions below are historical.
+
 ## Prototype closed · V1.0 internal review
 
 **Steve Jobs · The Lost Interview** · All eight overlapping audio ranges covered the complete 1:12:19 recording. Added 44 timestamped paraphrases to the existing 83 sources and refined eight situational cues. See the [interview index](research/jobs-research.md). Verified 77 Python tests, including ten interview questions and first-alias retrieval for all 44 passages, plus six UI tests. Local Qwen answered the Bill Hewlett question with a matching timestamp. HTTP 200, 127 active Jobs sources and unchanged chat and private source checksums. Production remains on hold.

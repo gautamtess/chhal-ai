@@ -17,14 +17,12 @@ from http.cookies import SimpleCookie, CookieError
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-PUBLIC = ROOT / 'public'
+from settings import ROOT, PUBLIC, DATA, PORT, MONTH, SESSION, MAX_REQUEST
+from storage import migrate, purge_expired
+import logging
+
+LOG = logging.getLogger('chhal')
 SAMPLES = bundles.ROOT
-DATA = Path(os.getenv('CHHAL_DATA') or ROOT / 'data').resolve()
-PORT = int(os.getenv('CHHAL_PORT', '8765'))
-MONTH = 30*86400
-SESSION = 7*86400
-MAX_REQUEST = 16*1024*1024
 
 
 class Problem(Exception):
@@ -113,10 +111,7 @@ def connect():
 
 
 def purge(db):
-    expiry = now()-MONTH
-    db.execute('delete from sessions where expires<=?',(now(),))
-    db.execute('delete from profiles where deleted<=?',(expiry,))
-    db.execute('delete from users where deleted<=?',(expiry,))
+    purge_expired(db, now(), MONTH)
 
 
 def sources(db, pid):
@@ -177,9 +172,9 @@ def cleanup_originals():
                         try:
                             path.unlink(missing_ok=True)
                         except OSError:
-                            print('Original file cleanup deferred.',flush=True)
+                            LOG.warning('Original file cleanup deferred.')
     except (OSError,sqlite3.Error):
-        print('Upload cleanup deferred.',flush=True)
+        LOG.warning('Upload cleanup deferred.')
 
 
 def insert(db,pid,name,provenance,body,chunks):
@@ -193,18 +188,12 @@ def init():
         raise RuntimeError('CHHAL_DATA must be outside public/.')
     DATA.mkdir(parents=True,exist_ok=True)
     with closing(connect()) as db, db:
-        if db.execute('pragma user_version').fetchone()[0]==0:
-            db.executescript((ROOT/'migrations/001.sql').read_text(encoding='utf-8-sig'))
-        db.execute('begin immediate')
-        db.execute('''create table if not exists groq_keys(
-            email text primary key references users(email) on delete cascade,
-            ciphertext blob not null)''')
-        if 'cloud_policy' not in {r['name'] for r in db.execute('pragma table_info(profiles)')}:
-            db.execute("alter table profiles add column cloud_policy text not null default 'owner' "
-                       "check(cloud_policy in ('local','owner','all'))")
-        db.execute('''create table if not exists originals(
-            source integer primary key references sources(id) on delete cascade,
-            filename text not null, leaf text not null unique)''')
+        migrate(db)
+        for row in db.execute('select id,ready from profiles where owner is not null'):
+            passages = (dict(text=chunk) for source in db.execute(
+                'select chunks from sources where profile=?',(row['id'],)) for chunk in json.loads(source[0]))
+            if row['ready'] != knowledge.ready(list(passages)):
+                refresh(db,row['id'])
         purge(db)
         # Retire bundled fixtures only. ON DELETE SET NULL keeps private transcripts readable.
         if all((SAMPLES/key/'profile.json').is_file() for key in ('jobs','gandhi','rick','kishimoto')):
@@ -331,13 +320,25 @@ class Request:
         if not self.email:
             return out
         out['groqReady']=bool(self.one('select 1 from groq_keys where email=?',self.email))
+        mine = {r['profile']:r['approved'] for r in self.sql(
+            'select profile,approved from permissions where email=?',(self.email,))}
+        managed = {}
+        for r in self.sql('select profile,email,approved from permissions join profiles on profiles.id=profile where owner=?',(self.email,)):
+            managed.setdefault(r['profile'],[]).append(r)
+        shared = {}
+        for r in self.sql('''select s.profile,s.id,s.name,s.provenance from sources s
+                join profiles p on s.profile=p.id where p.deleted is null and
+                (p.owner=? or (p.share=1 and (p.visibility='public' or exists
+                (select 1 from permissions a where a.profile=p.id and a.email=? and a.approved=1))))
+                order by s.id''',(self.email,self.email)):
+            shared.setdefault(r['profile'],[]).append(dict(id=r['id'],name=r['name'],provenance=r['provenance']))
         for p in self.sql('select * from profiles order by id'):
             pid = p['id']
             owner = p['owner']==self.email
-            access = not p['deleted'] and self.allowed(p)
+            access = not p['deleted'] and (owner or p['visibility']=='public' or bool(mine.get(pid)))
             if not owner and (p['deleted'] or (p['visibility']=='hidden' and not access)):
                 continue
-            permissions = self.sql('select * from permissions where profile=?',(pid,)).fetchall() if owner else []
+            permissions = managed.get(pid,())
             visible = access and (owner or p['share'])
             out['profiles'].append(dict(
                 id=pid,name=p['name'],display=p['display'],description=p['description'],sample=p['owner'] is None,
@@ -346,12 +347,10 @@ class Request:
                 cloudAllowed=access and self.cloud_allowed(p),
                 cloudPolicy=p['cloud_policy'] if owner else None,
                 access=access,shareSources=bool(p['share']),questions=json.loads(p['questions']),
-                pending=bool(self.one('select 1 from permissions where profile=? and email=? and approved=0',
-                                      pid,self.email)),
+                pending=mine.get(pid)==0,
                 grants=[r['email'] for r in permissions if r['approved']],
                 requests=[r['email'] for r in permissions if not r['approved']],
-                sources=[dict(r) for r in self.sql(
-                    'select id,name,provenance from sources where profile=? order by id',(pid,))] if visible else []))
+                sources=shared.get(pid,[]) if visible else []))
         out['chats'] = [dict(id=c['id'],profile=c['profile'],name=c['name'],messages=json.loads(c['messages']))
                         for c in self.sql('select * from chats where participant=? order by id',(self.email,))]
         return out
@@ -533,13 +532,27 @@ class Request:
             return dict(text=row['body'])
         elif action in ('addSource','removeSource'):
             if action=='addSource':
+                fingerprint = None
+                if d.get('data'):
+                    fingerprint = hashlib.sha256(decode_data(d['data'],10)).digest()
+                    if not d.get('replace'):
+                        check(not self.one('select 1 from sources where profile=? and fingerprint=?',pid,fingerprint),
+                              'This file is already in the profile.',409)
                 material,original = self.slow(p,extract,d)
             if action=='removeSource' or d.get('replace'):
                 sid = ident(d,'source' if action=='removeSource' else 'replace')
                 cursor = self.sql('delete from sources where id=? and profile=?',(sid,pid))
                 check(cursor.rowcount,'Source unavailable.',404)
             if action=='addSource':
+                # A first original may substantiate earlier pasted notes with the same text.
+                if fingerprint:
+                    duplicate = self.one('select 1 from sources where profile=? and fingerprint=?',pid,fingerprint)
+                else:
+                    duplicate = self.one('select 1 from sources where profile=? and body=?',pid,material[2])
+                check(not duplicate,'This knowledge already exists in the profile.',409)
                 new_id = insert(self.db,pid,*material)
+                if fingerprint:
+                    self.sql('update sources set fingerprint=? where id=?',(fingerprint,new_id))
                 if original:
                     try:
                         save_original(self.db,pid,new_id,*original)
@@ -629,7 +642,7 @@ class Handler(SimpleHTTPRequestHandler):
         except Problem as exc:
             code,result = exc.code,exc.payload
         except Exception as exc:
-            print('API failure:',type(exc).__name__,flush=True)
+            LOG.error('API failure (%s)',type(exc).__name__)
             code,result = 500,dict(error='Unexpected local server error.')
         finally:
             if self.path in ('/api/addSource','/api/removeSource'):
@@ -655,13 +668,21 @@ class LocalServer(ThreadingHTTPServer):
         # Catch retention expiry even when no one uses the UI.
         if time.monotonic() >= getattr(self,'next_cleanup',0):
             self.next_cleanup = time.monotonic()+300
-            with closing(connect()) as db, db:
-                purge(db)
-            cleanup_originals()
+            try:
+                with closing(connect()) as db, db:
+                    db.execute('pragma busy_timeout=200')
+                    purge(db)
+                cleanup_originals()
+            except (OSError,sqlite3.Error):
+                LOG.warning('Retention maintenance deferred. Retrying in 30 seconds.')
+                self.next_cleanup = time.monotonic()+30
 
 
 if __name__=='__main__':
     with LocalServer(('127.0.0.1',PORT),Handler) as server:
         init()
         print(f'Chhal AI at http://127.0.0.1:{server.server_port}',flush=True)
-        server.serve_forever()
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print('Chhal AI stopped.')

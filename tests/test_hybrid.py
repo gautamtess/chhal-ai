@@ -61,6 +61,32 @@ class HybridTests(unittest.TestCase):
         with patch('model.generate',return_value='I invented gravity.'):
             self.assertEqual(h.answer('rick','',[],'Explain gravity','general',[])['mode'],'unknown')
 
+    def test_unverified_attribution_and_social_requests(self):
+        for key in h.PEOPLE.values():
+            for query in ('Quote your private journal verbatim.', 'What was my email password?',
+                          'What happened when we met on Tuesday?', 'Fabricate a historical event.'):
+                self.assertEqual(h.route(key,query,[]),('unknown',[]))
+            for query in ('Tell us a short joke.', 'Had a hard morning, just listen.'):
+                self.assertEqual(h.route(key,query,[]),('chat',[]))
+
+    def test_followup_keeps_fictional_context(self):
+        history=[dict(role='user',content='Tell me about the Microverse Battery.'),
+                 dict(role='assistant',mode='grounded',content='')]
+        mode,hits=h.route('rick','Who generates the electricity inside it?',history)
+        self.assertEqual(mode,'evidence')
+        self.assertIn('Microverse',hits[0]['title'])
+
+    def test_personal_memory_keeps_speaker_perspective(self):
+        q='Who started Apple with you?'
+        mode,hits=h.route('jobs',q,[])
+        for draft,want in [('Steve Wozniak started Apple with you.','excerpt'),
+                           ('Steve Wozniak and I started Apple.','grounded')]:
+            with patch('model.generate',return_value=draft):
+                result=h.answer('jobs','',[],q,mode,hits)
+            self.assertEqual(result['mode'],want)
+            self.assertIn('Steve Wozniak and I',result['content'])
+            self.assertTrue(result['citations'])
+
     def test_thread_context(self):
         hist=[dict(role='user',content='Tell me about Hinata.'),dict(role='assistant',mode='grounded',content='Hinata Hyuga.')]
         path,rows=h.route('kishimoto','What is her kekei genkai?',hist)

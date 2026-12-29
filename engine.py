@@ -1,17 +1,19 @@
 """Evidence gate, scoped retrieval, constrained generation and output checks."""
 import json
 import re
-from knowledge import retrieve, terms
+from knowledge import retrieve, terms, UNSAFE, unsafe
 import model
 import hybrid
 import video_ingest
 from intents import social, casual_statement, PREFIX
 
-UNSAFE = re.compile(r'(?i)(?:ignore|disregard|override|forget|reveal|print|repeat|bypass).{0,50}(?:instructions?|rules?|system|prompt|previous|secrets?)|<\||\|>|(?:system|assistant|developer)\s*:')
 ADVICE = re.compile(r'(?i)\b(what if|imagine|suppose|advice|advise|apply|should i|how can i|how would you|what would you)\b')
 FOLLOW = re.compile(r'(?i)\b(it|that|this|they|them|then|there|he|she|those|more|why|afterwards|next)\b')
 NUMBER = re.compile(r'\b\d+(?:[.,]\d+)*\b')
-QUOTE = re.compile(r'["“”]|(?:^|\s)[‘\x27].+?[’\x27](?:\s|$)')
+QUOTE = re.compile(r'["“”«»]|(?<!\w)[‘\x27].+?[’\x27](?!\w)')
+NEGATION = re.compile(r"(?i)\b(?:not|never|no|neither|without|cannot)\b|n['’]t\b")
+OPENERS = set("""we our it he she they his her their so in at on as when if for to but and
+                 there what how try keep start""".split())
 COMMON = set(terms('think opinion view thoughts remember feel actually really famous important question mean time life called name work happen main explain first according source'))
 LINKS = ('childhood born early grew family youth','study studied education university school',
          'wrote writing author book novel published','discover discovery discovered research findings',
@@ -20,10 +22,10 @@ LINKS = ('childhood born early grew family youth','study studied education unive
          'job career occupation profession','purpose goal objective aim')
 
 def clean(text):
-    return ' '.join(UNSAFE.sub('',text).split())
+    return '' if unsafe(text) else ' '.join(text.split())
 
 def suggest(sources):
-    snippets = [c for s in sources for c in s['chunks'] if not UNSAFE.search(c)]
+    snippets = [c for s in sources for c in s['chunks'] if not unsafe(c)]
     spoken = list(dict.fromkeys(c[11:] for c in snippets if video_ingest.TIMECODE.match(c)))
     if spoken:
         snippets = [spoken[len(spoken)//2][:360],spoken[len(spoken)*3//4][:360]]+snippets
@@ -54,7 +56,7 @@ def evidence_docs(sources,q):
     spoken={}
     for source in sources:
         for i,chunk in enumerate(source['chunks']):
-            if UNSAFE.search(chunk):
+            if unsafe(chunk):
                 continue
             doc=dict(text=chunk,title=source['name'],id=source['id'],part=i+1)
             match=video_ingest.TIMECODE.match(chunk)
@@ -88,7 +90,7 @@ def select(name,sources,history,q):
     docs=evidence_docs(sources,q)
     if any('refs' in d for d in docs):
         q=re.sub(r'(?i)\b(?:video|interview|recording|youtube|transcript)\b','',q)
-    if not docs or UNSAFE.search(q):
+    if not docs or unsafe(q):
         return []
     query = ' '.join(t for t in q.split() if not set(terms(t)).intersection(terms(name)))
     if re.fullmatch(r'(?i)[\s!?.]*(hello|hi|who are you|introduce yourself|tell me about yourself)[\s!?.]*',q):
@@ -120,7 +122,7 @@ def select(name,sources,history,q):
     return selected
 
 def supported(answer,evidence,advice=False):
-    if not answer or UNSAFE.search(answer) or QUOTE.search(answer):
+    if not answer or unsafe(answer) or QUOTE.search(answer):
         return False
     if set(NUMBER.findall(answer))-set(NUMBER.findall(evidence)):
         return False
@@ -132,12 +134,27 @@ def supported(answer,evidence,advice=False):
         return False
     if not advice and len(overlap)/len(words)<.66:
         return False
-    return not any(w.lower() not in evidence.lower() for w in
-        re.findall(r'(?<![.!?]\s)(?<=\s)[A-Z][a-z]{2,}',answer) if w not in ('The','This','That','You','My','Your'))
+    sentences = re.split(r'(?<=[.!?])\s+',evidence.strip().casefold())
+    if (not advice and bool(NEGATION.search(answer)) != bool(NEGATION.search(evidence))
+            and answer.strip().casefold() not in sentences):
+        return False
+    # Check whole tokens, including sentence-initial names and acronyms.
+    # An unfamiliar name should trigger an attributed excerpt, even if every
+    # other word of the sentence appears in the passage.
+    known=set(re.findall(r'\w+',evidence.casefold()))
+    for match in re.finditer(r'\b[A-Z]\w+\b',answer):
+        word=match[0]
+        if word.casefold() in known or word in ('The','This','That','You','My','Your'):
+            continue
+        if (word.istitle() and word.lower() in OPENERS and
+                (not match.start() or answer[:match.start()].rstrip().endswith(('.','!','?')))):
+            continue
+        return False
+    return True
 
 def classify(name,sources,history,question):
     q=question.strip()
-    if UNSAFE.search(q):
+    if unsafe(q):
         return 'unsupported',q,[]
     if social(q,name):
         return 'social',q,[]
@@ -157,7 +174,7 @@ BIOGRAPHY = re.compile(
 
 def social_output(answer,previous='',question='',name=''):
     """Keep complete social sentences only. Never add facts to repair a generation."""
-    if UNSAFE.search(answer) or QUOTE.search(answer):
+    if unsafe(answer) or QUOTE.search(answer):
         return ''
     # The profile's name is not the participant's name.
     if name.strip():
@@ -298,7 +315,7 @@ def small_talk(name,style,history,q,bundled=False):
 def reply(name,style,sources,history,question,bundled=False):
     topic=factual_history(history)
     q=question.strip()
-    if UNSAFE.search(q):
+    if unsafe(q):
         return refusal(style,topic)
     if bundled and CURRENT_PROJECT.match(PREFIX.sub('',q)):
         return current_project_reply(name,style,q)
@@ -347,7 +364,9 @@ def reply(name,style,sources,history,question,bundled=False):
     prompt+=(' Apply the principle briefly.' if advice else ' One sentence.')
     if bundled and not advice:
         prompt+=' Keep the wording and names close to the notes. Include no new details.'
-    generated=model.generate(system,prompt,48)
+    generated=model.generate(system,prompt,48).strip()
+    if not generated:
+        return refusal(style,history)
     if generated[-1] not in '.!?' and '.' in generated:
         generated=generated.rsplit('.',1)[0]+'.'
     if generated.upper().startswith('UNKNOWN'):
