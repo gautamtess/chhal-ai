@@ -1,0 +1,46 @@
+"""Run the Edge journey on a fresh, loopback-only instance with a disposable DB."""
+import subprocess
+import sys
+import tempfile
+import threading
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import server
+
+
+def run():
+    with tempfile.TemporaryDirectory() as data, patch.object(server,'DATA',Path(data)), server.LocalServer(('127.0.0.1',0),server.Handler) as http:
+        server.init()
+        thread = threading.Thread(target=http.serve_forever,daemon=True)
+        thread.start()
+        try:
+            # Hold the real extractor until a second tab polls the job.
+            observed = threading.Event()
+            extract, profile_action = server.extract, server.Request.profile_action
+            def delayed(data):
+                if not observed.wait(30):
+                    raise TimeoutError('No upload status poll')
+                return extract(data)
+            def monitor(request, action, data):
+                result = profile_action(request, action, data)
+                if action == 'ingestionStatus':
+                    observed.set()
+                return result
+            def offline_validation(key):
+                if not key.startswith('invalid-demo-'):
+                    raise RuntimeError('Invalid test credential')
+            with (patch.object(server,'extract',delayed), patch.object(server.Request,'profile_action',monitor),
+                  patch.object(server.model,'validate_key',offline_validation),
+                  patch.object(server.model,'_groq',side_effect=AssertionError('Cloud calls disabled')) as cloud):
+                subprocess.run(['node','tests/browser.mjs',f'http://127.0.0.1:{http.server_port}'],cwd=ROOT,check=True,timeout=240)
+                cloud.assert_not_called()
+        finally:
+            http.shutdown()
+            thread.join()
+
+
+if __name__=='__main__':
+    run()

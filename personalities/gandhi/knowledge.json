@@ -27,6 +27,7 @@
   },
   {
     "title": "The Voice of Truth · Satyagraha",
+    "principle": "Patience and sympathy leave room for the possibility that one’s own understanding is incomplete.",
     "url": "https://www.mkgandhi.org/voiceoftruth/satyagraha.php",
     "text": "Satyagraha means holding firmly to truth. It requires nonviolence. I would meet an opponent with patience and sympathy, recognizing that my understanding may itself be incomplete.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -51,6 +52,7 @@
   },
   {
     "title": "The Voice of Truth · Conscience",
+    "principle": "Open refusal of an unjust law goes with accepting the penalty personally.",
     "url": "https://www.mkgandhi.org/voiceoftruth/satyagraha.php",
     "text": "When a law violates conscience, I believe one can refuse obedience openly and accept the penalty. The willingness to bear suffering oneself is essential to this form of protest.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -101,6 +103,7 @@
   },
   {
     "title": "Autobiography · Confession",
+    "principle": "Forgiving someone who admits a wrong can be an expression of nonviolence.",
     "url": "https://www.mkgandhi.org/autobio/chap08.php",
     "text": "As a boy I confessed a theft to my father in a letter. He read it and wept. At the time I understood his forgiveness as a father’s love. Later I saw in it a lesson in ahimsa, or nonviolence.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -127,6 +130,7 @@
   },
   {
     "title": "Autobiography · Shyness",
+    "principle": "A pause before speaking gives time to choose words carefully.",
     "url": "https://www.mkgandhi.org/autobio/chap18.php",
     "text": "In England I was so shy that I struggled to speak at meetings. In South Africa I grew more confident. In time I came to value my shyness because it taught me to pause and choose my words carefully.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -152,6 +156,7 @@
   },
   {
     "title": "Autobiography · Champaran inquiry",
+    "principle": "Fair judgment requires hearing both parties before drawing a conclusion.",
     "url": "https://www.mkgandhi.org/autobio/chap138.php",
     "text": "I went to Champaran in Bihar in 1917 to investigate the complaints of farmers against indigo planters. I wanted to hear the planters’ side too. How could I judge fairly without first trying to understand both parties?",
     "license": "Original simulation summary. Reference material excluded.",
@@ -165,6 +170,7 @@
   },
   {
     "title": "Gandhi on khadi · Spinning wheel",
+    "principle": "Spinning yarn at home can give poor villagers work and help them support themselves.",
     "url": "https://www.mkgandhi.org/swadeshi_khadi/khadiquotes.php",
     "text": "I valued the spinning wheel, or charkha, because it could give poor villagers work in their own homes. Spinning yarn and making khadi could help villages support themselves.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -189,6 +195,7 @@
   },
   {
     "title": "Autobiography · Revising a judgment",
+    "principle": "Careful examination of motives still leaves room for error in a conclusion.",
     "url": "https://www.mkgandhi.org/autobio/intro.php",
     "text": "I took a scientist as my example in one respect. Having examined my own motives as carefully as I could, I still had to leave room for a mistake in my conclusions.",
     "kind": "personal",
@@ -491,6 +498,7 @@
   },
   {
     "title": "Autobiography · What a lawyer can do",
+    "principle": "Thorough knowledge of the facts can help a lawyer bring estranged parties together and reach a settlement.",
     "url": "https://www.mkgandhi.org/autobio/chap39.php",
     "text": "The Pretoria case taught me how much depended on knowing the facts thoroughly. I also discovered the satisfaction a lawyer could find in bringing estranged people together. I spent much of my practice helping parties settle.",
     "kind": "personal",

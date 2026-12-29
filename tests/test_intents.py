@@ -13,6 +13,18 @@ class IntentTests(unittest.TestCase):
             docs=[dict(id=i,name=s['title'],chunks=chunks(s['text'])) for i,s in enumerate(p['sources'])]
             cls.people.append((p,docs))
 
+    def test_time_and_availability_small_talk(self):
+        for p,docs in self.people:
+            for q in ('Hey, got a minute?', 'Good evening, how was your day?',
+                      'How was your weekend?', 'Are you free to talk?', 'Can I ask you something?'):
+                with self.subTest(name=p['name'],q=q),patch('engine.model.generate',return_value='Sure, what’s up?'):
+                    result=engine.reply(p['display'],p['style'],docs,[],q,True)
+                    self.assertEqual(result['mode'],'social')
+                    self.assertFalse(result['citations'])
+            for q in ('Hey, got a minute? Who invented the telephone?', 'How was your day at school in 1975?'):
+                self.assertFalse(engine.social(q,p['display']))
+        self.assertEqual(engine.social_output('Fine! How about me?',question='How are you doing?'),'Fine!')
+
     def test_social_without_retrieval(self):
         self.assertEqual(len(self.people),4)
         with patch('engine.select',side_effect=AssertionError('retrieved for small talk')):

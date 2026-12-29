@@ -98,10 +98,11 @@ test('indexed sources do not block navigation or overwrite a later page, and dra
  const upload=Promise.withResolvers()
  const ok=result=>({ok:true,json:async()=>result})
  let uploads=0
- const network=async path=>{
+ const sends=[]
+ const network=async (path,opts)=>{
    if(path==='/api/state')return ok(data)
    if(path==='/api/addSource'){uploads++;return upload.promise}
-   if(path==='/api/send')throw Error('Offline')
+   if(path==='/api/send'){sends.push(JSON.parse(opts.body));throw Error('Offline')}
    throw Error('Unexpected request')
  }
  const globals={document:doc,window:{scrollTo(){}},history:{pushState(){}},location:{pathname:'/'},
@@ -134,6 +135,12 @@ test('indexed sources do not block navigation or overwrite a later page, and dra
  await tick()
  assert.equal(input.value,'Hello')
  assert.equal(input.readOnly,false)
+ submit('send',{content:input.value})
+ await tick()
+ assert.equal(sends.length,2)
+ assert.match(sends[0].requestId,/^[0-9a-f]{32}$/)
+ assert.equal(sends[0].requestId,sends[1].requestId)
+ assert.equal(sends[1].activeChat,1)
  input.value='Second message'
  elements['#provider'].value='groq'
  submit('send',{content:input.value})

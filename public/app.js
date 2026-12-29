@@ -6,7 +6,7 @@ const brand='<div class="brand"><img src="/mark.svg" width="39" height="39" alt=
 const pages={discover:'Discover',profiles:'My profiles',chats:'Chats',requests:'Access requests'}
 const busy={saveGroqKey:'Validating…',testGroqKey:'Testing…',suggest:'Analyzing the sources…',newChat:'Starting chat…',save:'Saving…'}
 let state={email:null}, page='discover', id=0, auth='login', working=false, noticeTimer, nameTimer
-let ingestion=null
+let ingestion=null, retryTurn=null, progressTimer
 const profile=i=>state.profiles.find(p=>p.id===i)
 const chat=i=>state.chats.find(c=>c.id===i)
 const chats=()=>state.chats.slice().reverse()
@@ -22,7 +22,7 @@ async function api(action,body={}){
  const account=state.email
  let res
  try {
-   res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,expectedEmail:action==='state'&&!state.email?undefined:state.email})})
+   res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({activeChat:page==='chat'?id:0,...body,expectedEmail:action==='state'&&!state.email?undefined:state.email})})
  } catch { throw Error('Cannot reach Chhal AI. Check that the local server is running.') }
  const data=await res.json().catch(()=>({error:'Unexpected server response. Try again.'}))
  if(!res.ok || data.error){
@@ -36,11 +36,13 @@ function signedOut(){
  clearTimeout(nameTimer)
  if(ingestion)clearInterval(ingestion.timer)
  ingestion=null
+ retryTurn=null
  modal.replaceChildren()
  toast.textContent=''
  state={email:null}; auth='login'; go('discover',0,true)
 }
 function go(next,i=0,replace=false){
+ if(retryTurn&&(next!=='chat'||retryTurn.id!==i||chat(i)?.messages.some(m=>m.requestId===retryTurn.requestId)))retryTurn=null
  modal.close(); page=next; id=i
  history[replace?'replaceState':'pushState']({page,id},'',location.pathname)
  render(); window.scrollTo(0,0)
@@ -48,6 +50,12 @@ function go(next,i=0,replace=false){
 window.onpopstate=ev=>{
  if (working) return
  const prev=ev.state||{}
+ if(prev.page==='chat'&&state.email){
+   return task('nav',null,async()=>{
+     state=await api('state',{activeChat:prev.id})
+     go('chat',prev.id,true)
+   })
+ }
  go(prev.page||'discover',prev.id||0,true)
 }
 const submit=(label,glyph='')=>'<button class="primary" type="submit">'+icon(glyph)+h(label)+'</button>'
@@ -59,7 +67,7 @@ const date=s=>new Date(s*1000).toLocaleDateString('en',{dateStyle:'medium'})
 
 function signIn(){
  const title={login:'Welcome back',signup:'Create account',recover:'Restore account'}[auth]
- const note={login:'Sign in to continue your conversations.',signup:'Create a local account to explore personalities and build your own.',recover:'Sign in within 30 days of deletion. You can then restore eligible profiles separately.'}[auth]
+ const note={login:'Ask a question, check the source, or build a private profile from your notes.',signup:'Create a local account to explore personalities and build your own.',recover:'Sign in within 30 days of deletion. You can then restore eligible profiles separately.'}[auth]
  document.title=title+' · Chhal AI'
  root.innerHTML=`<main class="auth">
   <section class="signin">${brand}
@@ -72,7 +80,8 @@ function signIn(){
     </form>
     ${auth==='login'?`<div class="center">New to Chhal AI? ${btn('Create account','auth',0,'','link','signup')}</div>${btn('Restore deleted account','auth',0,'','quiet','recover')}`:btn('Back to sign in','auth',0,'back','link center','login')}
    </div>
-   <small class="line">${icon('lock')} Chats are saved locally. Cloud models are optional.</small>
+   <div><a class="guide-link" href="/guide/index.html" target="_blank" rel="noopener">See how Chhal AI works ↗</a>
+   <small class="line">${icon('lock')} Chats are saved locally. Cloud models are optional.</small></div>
   </section>
   <section class="story"><div class="orbit" aria-hidden="true">
    <img src="/portraits/jobs.png" alt=""><img src="/portraits/rick.jpg" alt=""><img src="/portraits/kishimoto.jpg" alt=""><img src="/portraits/gandhi.jpg" alt="">
@@ -100,6 +109,7 @@ function shell(){
  <main><div id="content"></div></main>`
 }
 function render(){
+ clearTimeout(progressTimer)
  document.body.classList.remove('open')
  if(!state.email) return signIn()
  shell()
@@ -116,6 +126,7 @@ function render(){
  const body=views[page]?.()
  if(!body) return go('discover',0,true)
  $('#content').innerHTML=body
+ if(page==='knowledge'&&p?.owner&&p.ingestion?.status==='processing')watchSource(p)
  document.title=($('#content h1')?.textContent||'Chhal AI')+' · Chhal AI'
  if(page==='chat'){
    const log=$('#log'); log.scrollTop=log.scrollHeight
@@ -130,7 +141,7 @@ function cards(profiles){
 }
 function discover(){
  const profiles=filterProfiles(state.profiles,'')
- return heading('Discover')+`<p>Explore AI simulations grounded in source material.</p>
+ return heading('Discover','<a class="guide-link" href="/guide/index.html" target="_blank" rel="noopener">Try the library handover ↗</a>')+`<p>Chat with a simulation or create a profile from your own sources.</p>
   <label class="search">${icon('search')}<input id="search" type="search" aria-label="Search profiles" placeholder="Search by name, handle or topic"></label>
   <div class="line spread section-title"><h2 id="results">All profiles</h2><span id="count" class="muted">${profiles.length} profiles</span></div>
   <div id="profiles" class="grid">${cards(profiles)||empty('No profiles available yet.')}</div>`
@@ -221,8 +232,42 @@ function editProfile(p){
 function visibilityHint(k){
  return {public:'Everyone can find and chat with this profile.',visible:'Everyone can find this profile and request permission to chat.',hidden:'Only you and people you approve can find or chat with this profile.'}[k]
 }
+function watchSource(p){
+ const watching=()=>page==='knowledge'&&profile(id)===p&&p.ingestion?.status==='processing'
+ progressTimer=setTimeout(async()=>{
+   if(!watching())return
+   if(working||modal.open)return watchSource(p)
+   try{
+     const current=await api('ingestionStatus',{id:p.id})
+     if(!watching())return
+     if(current.ingestion?.status!=='processing'){
+       const latest=await api('state')
+       if(!watching())return
+       if(working||modal.open)return watchSource(p)
+       state=latest
+       render()
+       return
+     }
+     const marker=$('#source-progress')
+     if(marker)marker.textContent=sourceStatus(current.ingestion)
+   }catch(e){
+     if(!watching())return
+     const marker=$('#source-progress')
+     if(marker)marker.textContent='Unable to refresh indexing status. Retrying…'
+   }
+   if(watching())watchSource(p)
+ },3000)
+}
+function sourceStatus(job){
+ const started=new Date(job.started*1000).toLocaleString('en')
+ if(job.status==='processing')return uploadStatus(Math.max(0,Math.floor(Date.now()/1000)-job.started))
+ if(job.status==='indexed')return 'Last upload indexed. Started '+started+'.'
+ if(job.status==='interrupted')return 'Indexing was interrupted by a restart. Please submit the source again.'
+ return 'Last upload failed. Check the material and try again. Previously indexed sources are unchanged.'
+}
 function knowledge(p){
- return back(p.display,'profile',id)+heading('Knowledge',p.owner?btn('Add source','addSource',0,'plus','primary'):'')+`
+ return back(p.display,'profile',id)+heading('Knowledge',p.owner&&p.ingestion?.status!=='processing'?btn('Add source','addSource',0,'plus','primary'):'')+`
+ ${p.owner&&p.ingestion?'<p class="notice" id="source-progress" role="status">'+h(sourceStatus(p.ingestion))+'</p>':''}
  <p>${h(p.display)} · ${p.ready?'Ready to chat':'Needs more knowledge'}</p>
  ${p.sample&&['rick','kishimoto'].includes(p.name)?'<p>Episode data adapted from <a href="https://www.tvmaze.com/" target="_blank" rel="noopener">TVmaze</a> under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Ask for a series and episode number to look up its title or air date.</p>':''}
  ${p.owner?'<p class="notice">'+(p.ready?'Indexed sources are available for the next relevant question, even in existing chats. Earlier replies stay unchanged.':'Add at least 30 usable words including 12 distinct content words to enable chat.')+' Review the suggested voice in Edit profile.</p><div class="line wrap">'+btn('Edit profile','nav',id,'edit','','edit')+(p.ready?btn('New chat','newChat',id,'plus','primary'):'')+'</div>':''}
@@ -231,7 +276,7 @@ function knowledge(p){
  <div class="line wrap">${btn('Read','readSource',s.id)}${p.owner?btn('Replace','addSource',s.id)+tool('Remove source','removeSource',s.id,'deleted'):''}</div></div>`).join('')||empty('No sources yet.')}`
 }
 function addSource(source){
- if(ingestion)return notify('A source is already processing. Wait for it to finish before adding another.',true)
+ if(ingestion||profile(id)?.ingestion?.status==='processing')return notify('A source is already processing. Wait for it to finish before adding another.',true)
  show(source?'Replace source':'Add source',`<form class="stack" data-form="addSource" data-id="${source}">
  <label>Format<select name="format"><option value="file">Upload document or recording</option><option value="text">Paste text</option><option value="url">Web page or YouTube video</option></select></label>
  <div id="source-input">${sourceInput('file')}</div>
@@ -241,7 +286,7 @@ function addSource(source){
  ${source?'<small>Replacing this source leaves previous messages unchanged.</small>':''}
  ${submit(source?'Replace and index':'Add and index')}</form>
  <div class="indexing" hidden><strong role="timer">Processing source…</strong>
- <p>Keep this tab open. You can continue using Chhal AI while the source is processed. Editing this profile or its access settings may interrupt indexing.</p>
+ <p>Keep this tab open until the upload reaches the server. You can browse other pages and return to Knowledge to check progress. Editing this profile or its access settings may interrupt indexing.</p>
  ${btn('Continue browsing','close')}</div>`)
 }
 function updateIngestion(){
@@ -305,7 +350,7 @@ async function indexSource(form,fields,replace){
 function sourceInput(t){
  return {file:'<label>Document<input type="file" name="file" accept=".txt,.md,.pdf,.docx,.mp4,.webm,.mov,.mkv,.mp3,.wav,.m4a" required><small>TXT, Markdown, text PDF, DOCX, video or audio · Up to 10 MiB. The original stays on this computer until the source is replaced or removed.</small></label>',
  text:'<label>Knowledge text<textarea name="text" required rows="6" maxlength="1000000"></textarea></label>',
- url:'<label>Public URL<input name="url" type="url" required maxlength="2048" placeholder="https://…"><small>Public HTTPS pages or YouTube links. English captions first, then local speech recognition. Keep this window open. Processing may take several minutes.</small></label>'}[t]
+ url:'<label>Public URL<input name="url" type="url" required maxlength="2048" placeholder="https://…"><small>Public HTTPS pages or YouTube links. English captions first, then local speech recognition. Processing may take several minutes. Check progress in Knowledge.</small></label>'}[t]
 }
 const models={
  local:'Local · Qwen',
@@ -327,7 +372,8 @@ function message(m,p){
  ${m.citations?.length?`<details><summary>Sources (${m.citations.length})</summary>${m.citations.map(citation).join('')}</details>`:''}</div></div>`
 }
 function transcript(c,p,end){
- const {earlier,items}=historyPage(c.messages,end)
+ const {earlier:offset,items}=historyPage(c.messages,end)
+ const earlier=c.earlier??offset
  return (earlier?btn('Show earlier messages ('+earlier+')','earlier',earlier,'','earlier'):'')+
    items.map(m=>message(m,p)).join('')
 }
@@ -411,6 +457,7 @@ async function task(action,node,fn){
 async function refresh(){
  const data=await api('state')
  state=data
+ if(retryTurn&&chat(retryTurn.id)?.messages.some(m=>m.requestId===retryTurn.requestId))retryTurn=null
  render()
 }
 document.addEventListener('click',ev=>{
@@ -420,12 +467,14 @@ document.addEventListener('click',ev=>{
  switch(action){
  case 'retry':return start()
  case 'earlier':{
-   const log=$('#log'), c=chat(id)
-   const oldHeight=log.scrollHeight
-   node.outerHTML=transcript(c,profile(c.profile),i)
-   log.scrollTop+=log.scrollHeight-oldHeight
-   log.focus({preventScroll:true})
-   return
+   return task(action,node,async()=>{
+     const log=$('#log'), c=chat(id)
+     const segment=await api('chatPage',{id,before:i})
+     const oldHeight=log.scrollHeight
+     node.outerHTML=transcript(segment,profile(c.profile))
+     log.scrollTop+=log.scrollHeight-oldHeight
+     log.focus({preventScroll:true})
+   })
  }
  case 'deny':{
    const verb=profile(i).requests.includes(arg)?'Deny the access request from ':'Revoke individual access for '
@@ -453,7 +502,7 @@ document.addEventListener('click',ev=>{
  }
  task(action,node,async()=>{
    if(action==='nav'){
-     state=await api('state')
+     state=await api('state',{activeChat:arg==='chat'?i:0})
      return go(arg,i)
    }
    if(action==='suggest'){
@@ -504,6 +553,11 @@ document.addEventListener('submit',ev=>{
      fields.provider=$('#provider')?.value||chat(id).messages.at(-1)?.provider||'local'
      fields.cloudConsent=fields.provider!=='local'&&$('#consent')?.checked===true
      if(fields.provider!=='local'&&!fields.cloudConsent)throw Error('Confirm sharing this chat with Groq first.')
+     // A dropped HTTP response may hide a turn already committed on the server.
+     if(!retryTurn||retryTurn.id!==id||retryTurn.content!==fields.content||retryTurn.provider!==fields.provider){
+       retryTurn={id,content:fields.content,provider:fields.provider,requestId:crypto.randomUUID().replaceAll('-','')}
+     }
+     fields.requestId=retryTurn.requestId
      form.dataset.cloud=String(fields.cloudConsent)
      if($('#provider'))$('#provider').disabled=true
      $('#message').readOnly=true
@@ -514,6 +568,7 @@ document.addEventListener('submit',ev=>{
    }else if(action==='grant'||action==='deleteChat'||action==='deleteProfile')fields.id=i
    else if(action==='removeSource')payload={id,source:i}
    const result=await api(action,payload)
+   if(action==='send')retryTurn=null
    state=result; modal.close()
    if(action==='saveGroqKey')notify('Personal Groq key validated and saved.')
    if(action==='testGroqKey')notify('Groq accepted your saved key.')

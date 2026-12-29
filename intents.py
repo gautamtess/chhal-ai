@@ -4,6 +4,9 @@ import re
 GREETING = r"(?:hi+|hello+|hey+|howdy|greetings|good (?:morning|evening|afternoon|day))(?: there| my friend| friend)?"
 ACTS = (
     GREETING,
+    r"(?:(?:have you |you )?got|do you have|can you spare) (?:a |one )(?:minute|moment|sec|second)(?: to (?:chat|talk))?",
+    r"(?:are you (?:busy|free|around|available)(?: right now| to (?:chat|talk))?|can i (?:ask you something|talk to you))",
+    r"(?:how (?:was|s|is) your (?:morning|afternoon|evening|day|night|week|weekend)(?: going| so far)?|how did your (?:day|week|weekend) go)",
     r"i (?:just |finally )?(?:made|finished|drew|created) (?:a|my|my first|another) (?:drawing|sketch|comic|painting|manga|invention)",
     r"(?:grandpa|granddad|grandfather|dude|buddy|bro|yo|sup|you there|you at|where (?:are )?you (?:at|right now)|what are you up to|what you doing)",
     r"(?:are )?(?:you|u) (?:ok|okay|alright|all right|doing ok|doing okay)",

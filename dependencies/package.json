@@ -1,6 +1,11 @@
 {
   "dependencies": {
-    "@node-llama-cpp/win-x64": "^3.14.4",
-    "node-llama-cpp": "^3.14.4"
+    "@node-llama-cpp/win-x64": "3.22.5",
+    "node-llama-cpp": "3.22.5"
+  },
+  "overrides": {
+    "cmake-js": {
+      "tar": "8.2.3"
+    }
   }
 }

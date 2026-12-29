@@ -38,7 +38,41 @@ def cues(key):
 def catalog_rows(key):
     return bundles.component(bundles.ROOT/key, 'catalog')
 
+# Give the model a concrete image to work with, never a prepared punchline.
+HUMOR_SUBJECTS={
+    'jobs':('a remote control with too many buttons','an instruction manual for a single switch'),
+    'gandhi':('trying to hurry a slow walk','needing a long speech to explain silence'),
+    'kishimoto':('a drawing that takes longer to erase than to sketch','a comic panel too small for the dialogue'),
+    'rick':('an overengineered way to open a jar','a time machine that still makes you wait')
+}
+
+
+LISTENING_CUES={
+    'jobs':'Focus on the one detail they are unsure about.',
+    'gandhi':'Gently ask what reaction they fear.',
+    'rick':'Ask what they predict might go wrong, with dry humor.',
+    'kishimoto':'Ask which part feels hardest to share.'
+}
+
+
+def concern_cue(key,q):
+    raw=normalize(q)
+    if (key in LISTENING_CUES and '?' not in q and len(raw)<240
+            and re.search(r'\b(?:i m|i am|i feel|i get)\b.{0,18}\b(?:nervous|anxious|worried|scared)\b',raw)
+            and not re.search(r'\b(?:just listen|no advice|stop asking|don t ask|no questions|help me|advice|not|never)\b',raw)):
+        return LISTENING_CUES[key]
+    return ''
+
+
 def voice(key,q,history):
+    raw=normalize(q)
+    if key in HUMOR_SUBJECTS and re.search(r'\b(?:tell|give|make|share)\b.{0,35}\bjokes?\b',raw):
+        subject=HUMOR_SUBJECTS[key][(len(history)//2)%2]
+        return 'Make one short original joke about '+subject+'. Do not explain it.'
+    if re.search(r'\b(?:change the subject|talk about something else|switch topics)\b',raw):
+        return 'Start a fresh topic with a specific, light question. Avoid asking the reader to choose a topic.'
+    if re.search(r'\b(?:nervous|anxious|worried|scared)\b',raw):
+        return 'Recognize the specific fear. Be brief and kind. No pep talk, task list or assumptions.'
     if key=='rick' and normalize(q) in ('wubba lubba dub dub','wubba lubba dubdub','wubalubadubdub'):
         return 'Recognize the playful use of your catchphrase as a greeting. React with dry wit. Do not explain or invent a meaning.'
     if re.search(r'(?i)\b(?:just listen|no advice|stop asking)\b',q):
@@ -125,7 +159,8 @@ def sample_index(key,personal):
             continue
         aliases=[normalize(a) for a in row['aliases']]
         body=normalize(row['text'])
-        search=' '.join([normalize(row['title']),body,*aliases])
+        # Publisher names are provenance, not evidence about the subject.
+        search=' '.join([normalize(row['title'].split(' · ')[-1]),body,*aliases])
         docs.append(dict(text=search,row=row,aliases=aliases,counts=Counter(terms(search))))
     return tuple(docs)
 
@@ -134,13 +169,26 @@ def rank(key,text,personal=False):
     query=set(terms(text))-{'please','mean','meaning','purpose','exact','originally','come','inside','really','wha'}
     if not query:
         return []
+    if re.search(r'\bmanual (?:work|labou?r)\b',text):
+        query.update(terms('working with hands dignity of labour'))
     docs=sample_index(key,personal)
     ranked=[]
+    actor=re.match(r'what did (\w+) do\b',text)
+    verb=re.match(r'who (\w+ed)\b',text)
     for d in retrieve(' '.join(sorted(query)),docs,limit=12):
         labels=[set(terms(a)) for a in d['aliases']]
         bonus=max((len(t)/len(query) for t in labels if t and t<=query),default=0)
         score=d['score']+.55*bonus
-        if score>=.28:
+        # When the question names an actor, prefer an account in which they
+        # perform the action over a device definition or incidental mention.
+        body=normalize(d['row']['text']) if actor or verb else ''
+        if actor and body.startswith(actor[1]+' ') and query<=d['counts'].keys():
+            score+=.25
+        # A relative clause such as “the person who built it” does not name
+        # the actor. Break near ties in favour of a direct attribution.
+        if verb and re.search(r'\bwho '+re.escape(verb[1])+r'\b',body):
+            score-=.04
+        if score>=.28 and (bonus or score>=.35 or len(query)<4):
             ranked.append((score,d['row']))
     ranked.sort(key=lambda pair:-pair[0])
     return [row for _,row in ranked[:2]]
@@ -156,10 +204,15 @@ CASUAL_REQUEST = re.compile(
     r"(?:please )?just listen|(?:talk|chat) about something else)\b")
 
 
+PRIVATE_CREDENTIAL = re.compile(
+    r'\b(?:your|my|their|his|her) (?:(?:personal|private|account|email|groq|login) ){0,3}'
+    r'(?:password|api key|access token|secret key)\b')
+
+
 def route(key,q,history):
     """Return a policy and zero or more candidate passages. No model calls."""
     raw=normalize(q)
-    if unsafe(q) or UNSUPPORTED_PREMISE.search(raw):
+    if unsafe(q) or PRIVATE_CREDENTIAL.search(raw) or UNSUPPORTED_PREMISE.search(raw):
         return 'unknown',[]
     if CASUAL_REQUEST.search(raw) and not QUESTION.search(raw):
         return 'chat',[]
@@ -189,6 +242,8 @@ def route(key,q,history):
     if re.search(r'\b(?:episode \d+|s\d+e\d+)\b',raw):
         return 'unknown',[]
     text=topic_query(q,history)
+    if re.fullmatch(r'what (?:did you do|was your job) (?:at|for) .+',raw):
+        text+=' role'
     if key=='rick' and 'portal' in text:
         if re.search(r'\b(?:inspiration|motivated|invent|invented|why create)\b',text):
             text+=' invent portal gun origin'
@@ -200,7 +255,39 @@ def route(key,q,history):
         text={'kishimoto':'your work your stuff your manga serialization','rick':'invent portal gun',
               'jobs':'started Apple Wozniak','gandhi':'satyagraha truth'}[key]
     personal=key=='kishimoto' and bool(PERSONAL.search(raw))
+    # Search the underlying relationship rather than assuming the suggested
+    # person, colour or year is correct.
+    proposed=re.fullmatch(r'(?:was|is) .+? (?:the one )?who (.+)',raw)
+    family=re.fullmatch(r'(\w+) is your (?:father|mother|brother|sister|son|daughter|grandson|granddaughter)(?: right| correct)?',raw)
+    debut=re.fullmatch(r'did (.+?) first appear in (?:19|20)\d{2}',raw)
+    if proposed:
+        text='who '+proposed[1]
+    elif family and family[1] not in ('who','what','which'):
+        text=family[1]
+    elif debut:
+        text=debut[1]+' debut serialization'
     hits=rank(key,text,personal)
+    # Generic changes of mind refer to the prior topic. Resolve it again from
+    # the user's question, never from facts asserted in a generated reply.
+    if linked and re.fullmatch(
+            r'(?:what|how|why) (?:changed your mind|did you change your mind|did your opinion change)'
+            r'(?: (?:about|on))? (?:it|that|this)(?: later| over time)?',raw):
+        prior_topic=topic_query(q,history)[len(raw):].strip()
+        hits=rank(key,prior_topic,personal)
+    if len(hits)>1 and re.search(r'\b(?:red|blue|green|yellow|orange|purple)\b',raw):
+        def color_match(row):
+            body=normalize(row['text'])
+            return len(set(terms(raw)) & set(terms(body))) if re.search(
+                r'\b(?:red|blue|green|yellow|orange|purple)\b',body) else 0
+        hits.sort(key=color_match,reverse=True)
+    # A proposed definition may supply several false terms. Search for the
+    # subject independently instead of treating the assertion as small talk.
+    definition=re.fullmatch(r'(.{2,80}?) (?:means|is defined as) .+ (?:right|correct|true)',raw)
+    if definition and not hits:
+        subject=definition.group(1)
+        hits=rank(key,subject,personal)
+        if not hits:
+            return 'unknown',[]
     # A shared topic word alone does not support a different title or preference.
     focus=re.search(r'\b(?:favou?rite|what about|what is the title of) (.+)$',raw)
     if focus:
@@ -211,7 +298,8 @@ def route(key,q,history):
         protected=set(terms(text)) & {'byakugan','sharingan','kekkei','hinata','rasengan','neji','kawaki','himawari'}
         hits=[h for h in hits if protected<=set(terms(normalize(h['text'])))]
     if hits and (QUESTION.search(raw) or '?' in q or len(terms(raw))<=4 or personal):
-        if re.search(r'\b(?:19|20)\d{2}\b',raw) and not any(set(re.findall(r'\b\d{4}\b',raw))<=set(re.findall(r'\b\d{4}\b',h['text'])) for h in hits):
+        dated_debut=debut and 'debut' in hits[0]['text'].lower() and set(terms(debut[1]))<=set(terms(hits[0]['text']))
+        if not dated_debut and re.search(r'\b(?:19|20)\d{2}\b',raw) and not any(set(re.findall(r'\b\d{4}\b',raw))<=set(re.findall(r'\b\d{4}\b',h['text'])) for h in hits):
             return 'unknown',[]
         return 'evidence',hits
     if personal or QUESTION.search(raw) or re.search(r'\b(?:manga|naruto|boruto|rick|morty|hinata|dimension|portal|invented|canon)\b',raw):
@@ -229,7 +317,7 @@ def answer(key,style,history,q,route_name,hits):
         return dict(content=item['text'],mode='grounded',citations=[
             'TVmaze · '+item['url'], 'Adapted under CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/'])
     if route_name=='unknown':
-        return engine.refusal(style,history)
+        return engine.refusal(style,history,q)
     tone=style.split('.')[0]
     if route_name=='general':
         system=(f'Explain a stable general concept in English. Tone: {tone}. '
@@ -239,7 +327,7 @@ def answer(key,style,history,q,route_name,hits):
         value=model.generate(system,q,90).strip()
         if (not value or engine.UNSAFE.search(value) or
             re.search(r"(?i)\b(?:UNKNOWN|I|my|we|our|rick|morty|naruto|boruto|kishimoto)\b",value)):
-            return engine.refusal(style,history)
+            return engine.refusal(style,history,q)
         return dict(content=value,mode='general',citations=[])
     role=ROLES[key]
     if hits[0]['kind']=='commentary':
@@ -259,8 +347,28 @@ def answer(key,style,history,q,route_name,hits):
     prompt=json.dumps(dict(kind=item['kind'],passage=item['text'],question=q,
                            previous_question=prior),ensure_ascii=False)
     value=model.generate(system,prompt,92).strip()
+    # A yes/no prompt can reverse the roles in an otherwise supported passage.
+    # Require literal supporting clauses for claims about an attribution.
+    raw=normalize(q)
+    confirmation=bool(re.match(r'^(?:did|is|are|was|were) ',raw) or re.search(r' (?:right|correct)$',raw))
+    if confirmation and item['kind']!='commentary':
+        evidence=normalize(item['text'])
+        overlap=set(terms(raw)) & set(terms(evidence))
+        subject=re.search(r'^(?:is )?(\w+) (?:is )?your (?:sister|brother|father|mother|son|daughter)\b',raw)
+        family_fact=subject and evidence.startswith(subject[1]+' is my ')
+        definition=raw.partition(' means ')[0] if ' means ' in raw else ''
+        defined=definition and evidence.startswith(definition+' means ')
+        parent=re.fullmatch(r'are you (.+?) ?s (?:biological )?(?:mother|father|parent)',raw)
+        parent_fact=(parent and set(terms(parent[1]))<=set(terms(evidence))
+                     and 'parents are' in evidence)
+        debut=re.fullmatch(r'did (.+?) first appear in (?:19|20)\d{2}',raw)
+        debut_fact=(debut and set(terms(debut[1]))<=set(terms(evidence))
+                    and 'debut' in evidence and re.search(r'\b\d{4}\b',evidence))
+        if (len(overlap)>=2 or family_fact or defined or parent_fact or debut_fact) and not re.search(r'\b(?:my|our|me|yesterday|tomorrow|secret|private)\b',raw) and (
+                not value or value.upper().startswith('UNKNOWN') or normalize(value) not in evidence):
+            return dict(content=item['text'],mode='excerpt',citations=[item['title']+' · '+item['url']])
     if not value or value.upper().startswith('UNKNOWN') or (key=='kishimoto' and re.search(r'(?i)\bmy (?:son|daughter|father|wife)\b',value) and item['kind']=='canon'):
-        return engine.refusal(style,history)
+        return engine.refusal(style,history,q)
     # Preserve grounded wording if the draft fails the existing lexical checks.
     mode='grounded'
     if item['kind']=='commentary' and ('narrator' not in value.lower() or re.search(r'(?i)\b(i|me|my|we|our)\b',value)):
@@ -271,9 +379,89 @@ def answer(key,style,history,q,route_name,hits):
             and re.search(r'(?i)\b(?:you|your|yours)\b',value)
             and not re.search(r'(?i)\b(?:you|your|yours)\b',item['text'])):
         value=''
-    if not engine.supported(value,item['text']) or value[-1:] not in ('.','!','?'):
+    if prior:
+        # A fluent summary can omit the location the user asked for.
+        # Prefer the attributed evidence when a short follow-up gets a partial replay.
+        raw=normalize(q)
+        if re.match(r'^where\b',raw) and not re.search(r'\b(at|in|on|near|from|to|by|inside|outside)\b',normalize(value)):
+            value=''
+        elif (history and len(value.split())>=5 and value.casefold() in history[-1].get('content','').casefold()
+              and item['text'].casefold().startswith(value.casefold()) and len(value)<len(item['text'])):
+            value=''
+    if prior and re.match(r'^when\b',normalize(q)) and not re.search(
+            r'(?i)\b(?:\d+|before|after|when|during|while|as|on|at|in|day|year|month|later|earlier)\b',value):
+        value=''
+    if prior and re.match(r'^what changed (?:your|his|her|their) mind\b',raw):
+        # Reporting the final opinion alone loses the intervening event.
+        value=''
+    if prior and re.match(r'^(?:why|what made|what caused)',raw):
+        # A causal follow-up must add the reason, not promote the earlier
+        # question's premise into a new causal claim.
+        novel=set(terms(value))-set(terms(prior+' '+raw))
+        if not novel or (re.search(r'\b(?:that|this) (?:one )?(?:decision|choice|change)\b',normalize(item['text']))
+                         and normalize(value) not in normalize(item['text'])):
+            value=''
+    if (engine.echoes_question(value,q) or not engine.attribution_matches(q,value,item['text'])
+            or not engine.supported(value,item['text']) or value[-1:] not in ('.','!','?')):
         if not set(terms(normalize(q))) & set(terms(normalize(item['text']+' '+' '.join(item['aliases'])))) and not FOLLOWUP.search(normalize(q)):
-            return engine.refusal(style,history)
+            return engine.refusal(style,history,q)
         value=item['text']
         mode='excerpt'
+        if prior and history and value==history[-1].get('content') and raw.startswith('where '):
+            locations=[line for line in re.split(r'(?<=[.!?])\s+',value)
+                       if re.search(r'(?i)\b(?:in|at|near|inside|outside)\b',line)]
+            if len(locations)==1:
+                value=locations[0]
+    # When an excerpt exactly repeats the preceding answer, return only the
+    # uniquely matching sentence. Never splice new claims from different lines.
+    if prior and history and value==history[-1].get('content') and value==item['text']:
+        lines=re.split(r'(?<=[.!?])\s+',value)
+        topic=set(terms(raw))
+        scores=[len(topic.intersection(terms(line))) for line in lines]
+        best=max(scores)
+        if (best>=2 and scores.count(best)==1
+                and not re.match(r'(?i)^(?:that|this|those|these|it|then)\b',lines[scores.index(best)])):
+            value=lines[scores.index(best)]
+            mode='excerpt'
+    if prior and raw.startswith('when ') and value==item['text']:
+        event=re.search(r'\b(end|start|begin|finish)\b',raw)
+        if event:
+            root={'begin':'began','end':'ended','start':'started','finish':'finished'}[event[1]]
+            matching=[line for line in re.split(r'(?<=[.!?])\s+',value)
+                      if root in normalize(line).split() and re.search(r'\b[12]\d{3}\b',line)]
+            if len(matching)==1:
+                value=matching[0]
+                mode='excerpt'
+    if prior and raw.startswith('when ') and len(re.findall(r'\b(?:1|2)\d{3}\b',item['text']))==1:
+        dated=[line for line in re.split(r'(?<=[.!?])\s+',item['text']) if re.search(r'\b[12]\d{3}\b',line)]
+        if len(dated)==1 and value.startswith(dated[0]) and len(value)>len(dated[0]):
+            value=dated[0]
+            mode='excerpt'
+    if prior and raw.startswith('when ') and history and value in history[-1].get('content',''):
+        # Narrow a repeated passage to the time expression or the one
+        # sentence naming the requested event. Only quote actual evidence.
+        event_words=set(terms(raw))
+        matching=[line for line in re.split(r'(?<=[.!?])\s+',item['text'])
+                  if event_words.intersection(terms(line))]
+        dates=re.findall(r'\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\b',value)
+        if len(matching)==1 and matching[0]!=value:
+            value,mode=matching[0],'excerpt'
+        elif (raw in ('when was that','when was it','when did that happen','when')
+              and len(dates)==1 and dates[0] in item['text'] and value in item['text']):
+            value,mode=dates[0]+'.','excerpt'
+    if value==item['text'] and re.fullmatch(r'(?:where|in (?:what|which) (?:town|city|country)) were you born',raw):
+        birth=[line for line in re.split(r'(?<=[.!?])\s+',value) if 'born' in normalize(line).split()]
+        if len(birth)==1:
+            value,mode=birth[0],'excerpt'
+    family=re.fullmatch(r'who (?:is|was) your (wife|husband|mother|father|sister|brother)',raw)
+    if family and value==item['text']:
+        matches=[line for line in re.split(r'(?<=[.!?])\s+',value)
+                 if normalize(line).startswith('my '+family[1]+' ')]
+        if len(matches)==1:
+            value,mode=matches[0],'excerpt'
+    definition=re.fullmatch(r'what is (?:an? )?(\w+)',raw)
+    if definition and normalize(value).endswith(' or '+definition[1]):
+        shorter=re.sub(r'(?i),? or '+re.escape(definition[1])+r'\.$','.',value)
+        if shorter!=value and engine.supported(shorter,item['text']):
+            value=shorter
     return dict(content=value,mode=mode,citations=[item['title']+' · '+item['url']])

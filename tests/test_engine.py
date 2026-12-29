@@ -33,3 +33,19 @@ class GroundingTests(unittest.TestCase):
     def test_abstain(self):
         answers={engine.refusal(s,[])['content'] for s in ('dry humor','precision','warm')}
         self.assertEqual(len(answers),3)
+
+
+    def test_recollection_year_is_not_event_date(self):
+        source='At first I saw losing my job as a public failure. Looking back in 2005, I valued the chance to be a beginner again.'
+        self.assertFalse(engine.supported('After losing my job in 2005, I valued the chance to be a beginner again.',source))
+        self.assertTrue(engine.supported('Looking back in 2005, I valued the chance to be a beginner again.',source))
+
+    def test_source_match_cannot_pass_a_question_echo(self):
+        import hybrid
+        from unittest.mock import patch
+        for question in ("What was the Byte Shop's first order?", "Why focus on four computers?"):
+            mode,hits=hybrid.route('jobs',question,[])
+            with patch('model.generate',return_value=question):
+                result=hybrid.answer('jobs','',[],question,mode,hits)
+            self.assertEqual(result['mode'],'excerpt')
+            self.assertEqual(result['content'],hits[0]['text'])

@@ -1,11 +1,22 @@
-# Chhal AI prototype walkthrough
+# Chhal AI V1.0 walkthrough
 
 ## First conversation
 
-1. With the server running, open [Chhal AI](http://127.0.0.1:8765) in a desktop browser. Choose **Create account**. Use a test email address and a unique test password of at least eight characters. This local prototype does not verify email ownership.
+1. With the server running, open [Chhal AI](http://127.0.0.1:8765) in a desktop browser. Choose **Create account**. Use a test email address and a unique test password of at least eight characters. This local application does not verify email ownership.
 2. On **Discover**, choose Steve Jobs, Rick Sanchez, Masashi Kishimoto or Mohandas Karamchand Gandhi and choose **New chat**. Choose Local Qwen or a Groq model. For Groq, confirm sharing the prompt and relevant sample context. Select a suggested question, edit it if you like, and press Enter or the up arrow to send. Shift+Enter inserts a new line.
 3. Open **Sources** beneath a supported answer to inspect passage references. Follow up about the same topic. Then ask for an unsupported personal detail, such as a private phone number, and check that the simulation declines to invent an answer.
 4. Use **+** in the conversation header to start an independent thread. Reopen the earlier conversation from **Chats**. The trash icon deletes just the selected conversation after confirmation. Chat deletion is permanent.
+
+## Try the four samples
+
+| Profile | Starting question | Follow-up |
+| --- | --- | --- |
+| Steve Jobs | Who started Apple with you? | Where did you start it? |
+| Gandhi | Where were you born? | When was that? |
+| Rick Sanchez | What is the green juice in your portal gun? | What happened when Morty used soda? |
+| Masashi Kishimoto | When did Naruto begin serialization? | When did it end? |
+
+For a guided exercise with two downloadable files, open [The library handover](http://127.0.0.1:8765/guide/index.html) while the app runs.
 
 ## Create a profile and improve its knowledge
 
@@ -32,4 +43,4 @@ Use a regular window and a private window to keep accounts separate. Tabs within
 
 ## Interface checks
 
-Run `node --test tests/ui.test.mjs` from the project root with Node 22.7 or newer. This suite checks rendering helpers and visibility logic. The practical checks above exercise the running app.
+Run `node --test tests/ui.test.mjs` from the project root with Node 22.9 or newer. This suite checks rendering helpers and visibility logic. The practical checks above exercise the running app.

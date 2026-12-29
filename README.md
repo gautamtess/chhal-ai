@@ -1,8 +1,8 @@
-# Chhal AI (छल) · Internal Windows candidate
+# Chhal AI (छल) · V1.0 for Windows
 
 The personality determines how the chatbot responds. The knowledge base determines what it knows. Neither should compromise the integrity of the other.
 
-**V1.0 production development in progress**
+**Internal testing edition**
 [Read the prototype guide](docs/Prototype.md) for a product overview, verification results and storage boundaries. See [release gates](docs/Production.md), [installation and rollback](docs/Release.md) and [benchmark results](docs/V1-quality-results.md).
 
 ## Start here
@@ -37,7 +37,7 @@ Keep the personalities directory with the app. The server loads those bundled fi
 
 ## Clean Windows x64 installation
 
-Test host used Python 3.15.2, Node.js 26.14 and Windows curl. Install Python 3.11+ and Node.js 22+ x64 on PATH. Allow several GB free. Run from the project directory in PowerShell. Setup requires internet for packages and the public model download. No service account, API key or subscription is needed.
+Test host used Python 3.15.2, Node.js 26.14 and Windows curl. Install Python 3.11+ and Node.js 22.9+ x64 on PATH. Allow several GB free. Run from the project directory in PowerShell. Setup requires internet for packages and the public model download. No service account, API key or subscription is needed.
 
 ~~~powershell
 .\Setup.cmd
@@ -54,7 +54,7 @@ On launch server.py initializes SQLite and synchronizes the four built-in profil
 2. SQLite persists permissions, accounts, sessions, extracted source text, paragraph chunks and messages. Each request uses the authenticated participant. Generation and downloads happen outside the write lock. The server checks session, profile revision and access again before committing. Jobs run synchronously in request threads. No separate queue or database service is required.
 3. knowledge.py validates formats and creates chunks. Retrieval ranks only the current profile’s chunks by weighted lexical overlap with limited morphology and query expansion. The lexical index is computed per request. Dense embeddings and a vector database were deferred to avoid loading another model on an 8 GB PC. This misses paraphrases and does not scale to large libraries. Readiness checks usable volume and diversity, not whether someone’s personality has been captured accurately.
 4. engine.py selects evidence, constrains unsupported questions and checks generated text. Recent questions help resolve follow-ups within a single chat. Earlier generated text does not become evidence. Exact-number, quotation, entity and lexical checks can reject a draft and surface a labeled source excerpt. Missing evidence triggers rotating tone-based refusals. These safeguards cannot prove entailment or fully block prompt injection. Knowledge accessible through chat may be reproduced in replies even when full-document browsing is disabled.
-5. model.py serializes calls to a persistent Node child through private standard streams, with a 300-second inference timeout after queueing. inference.mjs uses node-llama-cpp 3.14.4 (MIT) on two CPU threads with a 2048-token window, temperature zero and cleared sequence between prompts. [Qwen2.5-0.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) is a 491 MB Apache-2.0 general-purpose model. With Local Qwen, retrieval, generation and checks stay on this machine. Model failure returns an error. No cloud fallback.
+5. model.py serializes calls to a persistent Node child through private standard streams, with a 300-second inference timeout after queueing. inference.mjs uses node-llama-cpp 3.22.5 (MIT) on two CPU threads with a 2048-token window, temperature zero and cleared sequence between prompts. [Qwen2.5-0.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) is a 491 MB Apache-2.0 general-purpose model. With Local Qwen, retrieval, generation and checks stay on this machine. Model failure returns an error. No cloud fallback.
 
 ## Test commands
 
@@ -65,7 +65,7 @@ python -X utf8 evaluate.py runtime/review-new.jsonl --quick
 python -X utf8 evaluate.py runtime/extended-new.jsonl
 ~~~
 
-Use a fresh results filename each time. The last two commands run live model evaluation, so run them separately from interactive use. The extended prototype set has 30 cases. The full 150-case production benchmark follows prototype approval. The HTTP integration suite starts its own temporary database and port. It isolates generation from deterministic workflow checks. Sample-only reports can be shared, but private transcripts must never enter the repository.
+Use a fresh results filename each time. The last two commands run live model evaluation, so run them separately from interactive use. The extended prototype set has 30 cases. The V1 evaluation uses 200 cases. Run `python tools/v1_quality.py local` with the public fixtures. The HTTP integration suite starts its own temporary database and port. It isolates generation from deterministic workflow checks. Sample-only reports can be shared, but private transcripts must never enter the repository.
 
 ## Conversation routing
 
@@ -109,4 +109,4 @@ See [comparison and transcripts](docs/roster/Report.md) and [sample provenance](
 
 Keep credentials, application data, installed packages, models and generated test runs on the local machine. The reviewed fixture `docs/local-comparison.jsonl` is required by Compare-Groq.cmd. Include all four folders in `personalities/` and the snapshots in `docs/hybrid/control/` when sharing the source. Fresh checkouts use bundled SVG artwork for the four sample profiles. Optional local review photos take precedence when present.
 
-Keep original recordings in the ignored `personalities/<name>/videos/` directories. The prototype reads timestamped summaries from knowledge.json and editorial cues from behaviour.json. Dropping a file in that directory does not index it. For user profiles, import a recording or YouTube link from **Knowledge → Add source**. See the [speech import guide](docs/KNOWLEDGE.md#video-and-audio). See [recording notes](research/videos.md), [Jobs](research/jobs-research.md), [Gandhi](research/gandhi-research.md) and [historical timelines](research/timelines.md). Restart the prototype after editing bundled files. Exact historical event queries such as “When was the first iPhone announcement?” use the dated catalog. Other factual questions use ranked passages.
+Keep original recordings in the ignored `personalities/<name>/videos/` directories. The application reads timestamped summaries from knowledge.json and editorial cues from behaviour.json. Dropping a file in that directory does not index it. For user profiles, import a recording or YouTube link from **Knowledge → Add source**. See the [speech import guide](docs/KNOWLEDGE.md#video-and-audio). See [recording notes](research/videos.md), [Jobs](research/jobs-research.md), [Gandhi](research/gandhi-research.md) and [historical timelines](research/timelines.md). Restart the application after editing bundled files. Exact historical event queries such as “When was the first iPhone announcement?” use the dated catalog. Other factual questions use ranked passages.

@@ -1,6 +1,6 @@
 # V1 response quality protocol
 
-This protocol and the expected passages in [the fixed case set](../tools/v1_cases.json) precede scoring. Each of Jobs, Gandhi, Rick and Kishimoto has 50 cases. There are ten direct facts and five each for beliefs, social voice, hypotheticals, unsupported requests, misleading premises, continuity, adversarial challenges and isolation or updates. Each profile has 60 user turns. The last category combines three cross-profile questions with two updates. Never average a failed profile into a pass.
+This protocol and the expected passages in [the fixed case set](../tools/v1_cases.json) precede scoring. Each of Jobs, Gandhi, Rick and Kishimoto has 50 cases. There are ten direct facts and five each for beliefs, social voice, hypotheticals, unsupported requests, misleading premises, continuity, adversarial challenges and isolation or updates. Each profile has 57 user turns. The last category combines three cross-profile questions with two updates. Never average a failed profile into a pass.
 
 ## Method
 

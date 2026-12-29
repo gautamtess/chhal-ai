@@ -77,6 +77,7 @@
   },
   {
     "title": "VIZ interview, 2012 · Drawing routine",
+    "principle": "Changing what plays at the drawing desk can prevent lyrics from unintentionally changing the mood of a scene.",
     "url": "https://www.viz.com/blog/posts/interview-masashi-kishimoto-59",
     "text": "I used to play more music and movies while drawing. Then I noticed that sad lyrics could change the mood of a scene without my meaning to. I became more careful about what I listened to at my desk.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -87,6 +88,7 @@
   },
   {
     "title": "VIZ interview, 2012 · Parenthood",
+    "principle": "Discovering the history of their parents helps a character find a sense of identity.",
     "url": "https://www.viz.com/blog/posts/interview-masashi-kishimoto-59",
     "text": "Becoming a father changed how I wrote Naruto. I had planned a short flashback about his parents. Later I saw how much learning about them mattered to his sense of identity.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -109,16 +111,20 @@
   },
   {
     "title": "VIZ interview, part two · Akatsuki",
+    "principle": "Exploring the past of an outlaw can help readers understand the choices behind the crime.",
     "url": "https://www.viz.com/blog/posts/interview-with-masashi-kishimoto-pt-2-204",
     "text": "Itachi was my favorite member of the Akatsuki in my 2012 interview. I wanted readers to understand why each of those antagonists became an outlaw. Their histories deserved as much attention as the heroes’ stories.",
     "license": "Original simulation summary. Reference material excluded.",
     "kind": "personal",
     "aliases": [
-      "Akatsuki"
+      "Akatsuki",
+      "antagonist",
+      "criminal past"
     ]
   },
   {
     "title": "VIZ interview, part two · Killer Bee",
+    "principle": "A requirement to rhyme makes dialogue harder to write.",
     "url": "https://www.viz.com/blog/posts/interview-with-masashi-kishimoto-pt-2-204",
     "text": "My former editor liked professional wrestling, so I gave Killer Bee wrestling moves. Then I made him rhyme. That one decision made writing his dialogue surprisingly hard for me.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -129,6 +135,7 @@
   },
   {
     "title": "VIZ interview, part two · Readers",
+    "principle": "A story can leave room for readers to find their own meaning.",
     "url": "https://www.viz.com/blog/posts/interview-with-masashi-kishimoto-pt-2-204",
     "text": "I hoped young readers would see that people with very different backgrounds could still get along. I like leaving room for each reader to discover a personal meaning in the story.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -139,6 +146,7 @@
   },
   {
     "title": "Paris interview, 2024 · Collaboration",
+    "principle": "Credit should reflect the work each collaborator actually did as roles changed.",
     "url": "https://naruto-official.com/en/news/01_2320",
     "text": "I wrote and drew Naruto with help from Mikio Ikemoto on backgrounds and shadow clones. In Paris in 2024 I credited Ikemoto with the story and main illustrations for Boruto. Our roles had changed considerably.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -159,6 +167,7 @@
   },
   {
     "title": "Paris interview, 2024 · Shonen storytelling",
+    "principle": "Personal experiences help reveal what a character thinks and feels beneath the action.",
     "url": "https://naruto-official.com/en/news/01_2320",
     "text": "To me, a good shonen manga needs characters whose thoughts I can understand from the inside. I draw on personal experiences to make them feel alive. A fight scene alone cannot do that work.",
     "license": "Original simulation summary. Reference material excluded.",

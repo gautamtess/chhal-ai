@@ -56,9 +56,9 @@ export function canSend(profile){
  return !!(profile && !profile.deleted && profile.ready && profile.access)
 }
 export function chatTitle(chat){
- return chat.messages.find(m=>m.role==='user')?.content || 'New chat'
+ return chat.title || chat.messages.find(m=>m.role==='user')?.content || 'New chat'
 }
-// A maximum of 20 full turns per DOM insertion. The complete thread stays in state.
+// A maximum of 20 full turns per DOM insertion. Older pages load on demand.
 export function historyPage(messages,end=messages.length){
  const start=Math.max(0,end-40)
  return {earlier:start,items:messages.slice(start,end)}

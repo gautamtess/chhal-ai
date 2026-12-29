@@ -36,6 +36,11 @@ def run():
             messages = json.dumps([dict(role='user',content='x'*256),dict(role='assistant',content='y'*512)]*500)
             db.execute('insert into chats(participant,name,messages) values(?,?,?)',(req.email,'Load',messages))
             result['state1000messages'] = measure(25,lambda:json.dumps(req.state()))
+            cid=db.execute('select id from chats where participant=?',(req.email,)).fetchone()[0]
+            for label,active in [('legacy',None),('navigation',0),('chat',cid)]:
+                payload=lambda:json.dumps(req.state(active))
+                result[label+'_bytes']=len(payload().encode())
+                result[label+'_ms']=measure(10,payload)
             result['lookup'] = measure(100,lambda:req.one('select id from profiles where name=?','test99'))
             pid = req.one("select id from profiles where name='jobs'")['id']
             passages = [dict(id=s['id'],title=s['name'],text=c) for s in server.sources(db,pid) for c in s['chunks']]

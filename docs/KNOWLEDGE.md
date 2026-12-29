@@ -14,12 +14,12 @@ Upload text-bearing files up to 10 MiB and 1,000,000 extracted characters each. 
 
 Use a direct public HTTPS link on port 443 for plain text or HTML up to 2,000,000 bytes. Internal, multicast and reserved IPv4 addresses are rejected, including after name resolution. The connection uses the validated IP while retaining TLS hostname checks. Redirects, compressed transfers, credentials, IPv6-only services and pages requiring browser scripts are unsupported. HTML parsing strips scripts, navigation and other common layout elements. Imported text is a snapshot. Fetching an address contacts its operator, so omit secret URL parameters.
 
-Only ingest material you have permission to use. The local update after the prototype tag retains new document uploads under `data/uploads/<profile-id>/`. Back up the entire data folder with the server stopped. Extracted text, passage data, provenance and permission status live in SQLite. Source removal or replacement changes future retrieval. Historical chat responses may still contain previously available text. Sharing chat access can disclose source content through answers even when source browsing is restricted.
+Only ingest material you have permission to use. The application retains new document uploads under `data/uploads/<profile-id>/`. Back up the entire data folder with the server stopped. Extracted text, passage data, provenance and permission status live in SQLite. Source removal or replacement changes future retrieval. Historical chat responses may still contain previously available text. Sharing chat access can disclose source content through answers even when source browsing is restricted.
 
 ## Retrieval and readiness
 
 1. Normalize Unicode and whitespace. Split at blank paragraphs and sentence or word boundaries, limiting each passage to 640 characters. Deduplicate identical passages within a document.
-2. Persist passages with the corresponding source. Count distinct passages across that profile toward a prototype threshold of 30 words and 12 distinct normalized content terms. This rejects empty and very repetitive inputs. It cannot measure trustworthiness, personality coverage or factual completeness. A corrupt or irrelevant document can still meet the threshold.
+2. Persist passages with the corresponding source. Count distinct passages across that profile toward a readiness threshold of 30 words and 12 distinct normalized content terms. This rejects empty and very repetitive inputs. It cannot measure trustworthiness, personality coverage or factual completeness. A corrupt or irrelevant document can still meet the threshold.
 3. For each retrieval, build a fresh term-frequency index over the allowed profile's passages only. Weight matches by inverse document frequency and normalize by total query weight. A bounded term-frequency adjustment slightly favors concise, relevant passages. The score measures lexical coverage, not factual certainty. The engine separately evaluates candidate scores and evidence.
 4. No shared vector store or persistent retrieval cache. Index reconstruction makes edits immediately visible to new requests but has linear cost in profile size. Lexical matching can miss paraphrases or retrieve a related passage that omits the actual answer. Evaluate local embeddings and topic-specific readiness before larger-scale use.
 
@@ -57,8 +57,14 @@ Removing or replacing a source removes its old original after the change succeed
 
 ## Video and audio
 
-Use **Knowledge → Add source** and select **Web page or YouTube video** for a public YouTube link, or **Upload document or recording** for MP4, MOV, WebM, MKV, MP3, WAV or M4A. Confirm you have permission. Keep the window open until processing finishes. Missing or unusable speech raises an error before replacing the previous source. Local uploads retain their originals under the existing file policy. Link downloads use temporary storage.
+Use **Knowledge → Add source** and select **Web page or YouTube video** for a public YouTube link, or **Upload document or recording** for MP4, MOV, WebM, MKV, MP3, WAV or M4A. Confirm you have permission. Reopen Knowledge to see the status of an upload once indexing has started. Missing or unusable speech raises an error before replacing the previous source. Local uploads retain their originals under the existing file policy. Link downloads use temporary storage.
 
 The Windows setup installs yt-dlp with Node support, FFmpeg and checksum-verified English Whisper tools. YouTube links use English JSON captions first. When unavailable, the app tries accessible English audio up to 80 MiB. Local speech processing accepts up to an hour, one task at a time. Browser uploads retain the 10 MiB limit. Access restrictions, rate limits and transcript errors can affect results. Other web links use the HTML importer. No visual scene analysis or speaker identification is performed.
 
 Open **Read** to inspect timestamped passages. Mention the video in a question to focus retrieval on speech. Timed YouTube citations open the corresponding segment. Identical passage text counts once during retrieval. The style suggestion tool samples speech, but owners review and save any voice change. Interviewer speech can appear alongside answers, so verify quotations and names against the recording.
+
+### Interpretation notes for bundled sources
+
+An optional `principle` in a sample knowledge record is an editorial inference from its text. It is neither a quotation nor a new biographical fact. Keep it general and separate from aliases and personality traits. It must contain no benchmark questions, prepared chat replies or instructions. Review it when the source changes.
+
+Only a bundled profile with an exact title and passage match can use that note for hypothetical advice. The local or explicitly selected cloud model adapts the principle to the question. The application labels accepted advice as an interpretation and cites the underlying passage. A rejected draft can fall back to that passage. A missing or unrelated answer can trigger an abstention. User-created profiles use their own retrieved passages even when the display name matches a sample.

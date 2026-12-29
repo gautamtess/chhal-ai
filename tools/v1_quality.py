@@ -29,6 +29,10 @@ def fingerprint(provider):
         digest.update(path.name.encode())
         digest.update(path.read_bytes())
     if provider == 'local':
+        # Keep results from different installed inference runtimes separate.
+        for package in ('node-llama-cpp','@node-llama-cpp/win-x64'):
+            installed=ROOT/'runtime'/'node_modules'/package/'package.json'
+            digest.update(installed.read_bytes())
         path = Path(os.environ.get('CHHAL_MODEL') or ROOT/'runtime/model.gguf')
         with (ROOT/path).open('rb') as stream:
             digest.update(file_digest(stream, 'sha256').digest())

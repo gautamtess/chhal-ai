@@ -118,6 +118,40 @@ class HTTPTests(unittest.TestCase):
         self.b('request',403,id=p['id'])
         self.assertEqual(self.b('state')['profiles'],[])
 
+    def test_two_owners_multiple_profiles_edit_restart_and_logout(self):
+        self.b('signup',**self.b.credentials)
+        image=('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwC'
+               'AAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+        expected={}
+        for client,other,prefix in [(self.a,self.b,'author'),(self.b,self.a,'reader')]:
+            for suffix in ('one','two'):
+                name=prefix+suffix
+                profiles=client('save',name=name,display='Draft')['profiles']
+                pid=next(p['id'] for p in profiles if p['name']==name)
+                self.assertTrue(all(p['visibility']=='hidden' for p in profiles))
+                other('save',403,id=pid,name=name,display='Unauthorized')
+                fields=dict(name=name,display='Updated '+name,description='Private notes '+name,
+                            style='Quiet '+name,picture=image,cloudPolicy='local')
+                client('save',id=pid,**fields)
+                expected[pid]=fields
+            client('deleteAccount',400,password=PASSWORD)
+        for _ in range(2):
+            server.init()
+            for client,prefix in [(self.a,'author'),(self.b,'reader')]:
+                state=client('state')
+                self.assertEqual(state['email'],client.credentials['email'])
+                self.assertEqual(len(state['profiles']),2)
+                for p in state['profiles']:
+                    self.assertTrue(p['owner'] and p['name'].startswith(prefix))
+                    for k,v in expected[p['id']].items():
+                        self.assertEqual(p[k],v)
+        stale=Client(self.port,'author')
+        stale.cookie=self.a.cookie
+        self.a('logout')
+        server.init()
+        self.assertIsNone(stale('state')['email'])
+        self.assertEqual(len(self.b('state')['profiles']),2)
+
     def test_ingestion_replace_and_remove(self):
         pid = self.a('save',**PROFILE)['profiles'][0]['id']
         self.a('newChat',id=pid,status=400)
@@ -246,6 +280,26 @@ class HTTPTests(unittest.TestCase):
         self.spy.reply.side_effect = revoke
         self.b('send',409,id=cid,content='Who are you?')
         self.assertEqual(self.b('state')['chats'][0]['messages'],[])
+
+    def test_overlapping_chat_writes_preserve_winner_and_allow_retry(self):
+        pid=self.create()
+        cid=self.a('newChat',id=pid)['chats'][0]['id']
+        def overlap(*args):
+            # While the first request is generating, issue a second HTTP
+            # request against the same starting revision.
+            self.spy.reply.side_effect=None
+            self.a('send',id=cid,content='Second question')
+            return dict(content='Stale answer')
+        self.spy.reply.side_effect=overlap
+        self.a('send',409,id=cid,content='First question')
+        turns=self.a('state')['chats'][0]['messages']
+        self.assertEqual([t['content'] for t in turns],['Second question','test marker'])
+        self.spy.reply.side_effect=RuntimeError('Inference unavailable')
+        self.a('send',503,id=cid,content='First question')
+        self.spy.reply.side_effect=None
+        turns=self.a('send',id=cid,content='First question')['chats'][0]['messages']
+        self.assertEqual([t['content'] for t in turns],
+                         ['Second question','test marker','First question','test marker'])
 
     def test_inference_failure_and_session_termination(self):
         pid = self.create('public')
@@ -447,6 +501,93 @@ class HTTPTests(unittest.TestCase):
                 self.assertEqual(db.execute('select count(*) from users').fetchone()[0],1)
 
 
+    def test_retry_after_lost_reply_does_not_generate_twice(self):
+        pid=self.create()
+        cid=self.a('newChat',id=pid)['chats'][0]['id']
+        turn=dict(id=cid,content='Where were you raised?',requestId='a'*32,activeChat=cid)
+        self.a('send',**turn)
+        server.init()
+        saved=self.a('send',**turn)['chats'][0]['messages']
+        self.assertEqual(len(saved),2)
+        self.assertEqual(saved[0]['requestId'],turn['requestId'])
+        self.assertEqual(self.spy.reply.call_count,1)
+        self.a('send',409,**dict(turn,content='Another question'))
+        self.a('send',400,**dict(turn,requestId='bad'))
+        self.b('signup',**self.b.credentials)
+        self.b('send',403,**turn)
+        state=self.a('send',**dict(turn,requestId='b'*32))
+        self.assertEqual(len(state['chats'][0]['messages']),4)
+        self.assertEqual(self.spy.reply.call_count,2)
+
+    def test_lazy_history_is_private_and_stable(self):
+        pid=self.create('public')
+        cid=self.a('newChat',id=pid)['chats'][0]['id']
+        rows=[dict(role='user' if i%2==0 else 'assistant',content=str(i)) for i in range(102)]
+        with closing(server.connect()) as db,db:
+            db.execute('update chats set messages=? where id=?',(json.dumps(rows),cid))
+        self.assertEqual(self.a('state',activeChat=0)['chats'][0]['messages'],[])
+        page=self.a('state',activeChat=cid)['chats'][0]
+        self.assertEqual(page['title'],'0')
+        self.assertEqual(page['messages'],rows[-40:])
+        self.b('signup',**self.b.credentials)
+        self.assertFalse(self.b('state',activeChat=cid)['chats'])
+        self.b('chatPage',403,id=cid,before=62)
+        self.a('chatPage',409,id=cid,before=103)
+        self.a('chatPage',400,id=cid,before=-1)
+        self.a('deleteProfile',id=pid)
+        result=page['messages']
+        while page['earlier']:
+            page=self.a('chatPage',id=cid,before=page['earlier'])
+            result=page['messages']+result
+        self.assertEqual(result,rows)
+        self.a('deleteChat',id=cid)
+        self.a('chatPage',403,id=cid,before=1)
+
+    def test_indexing_status_is_durable_and_owner_only(self):
+        pid=self.create('public')
+        self.b('signup',**self.b.credentials)
+        self.assertIsNone(self.b('state')['profiles'][0]['ingestion'])
+        self.b('ingestionStatus',403,id=pid)
+        current=self.a('state')['profiles'][0]
+        sid=current['sources'][0]['id']
+        self.assertEqual(current['ingestion']['status'],'indexed')
+        def interrupted(data):
+            state=self.a('ingestionStatus',id=pid)['ingestion']
+            self.assertEqual(state['status'],'processing')
+            self.assertEqual(set(state),{'started','status'})
+            self.a('addSource',409,id=pid,**SOURCE)
+            self.assertIsNone(self.b('state')['profiles'][0]['ingestion'])
+            raise server.Problem('Invalid document')
+        with patch.object(server,'extract',side_effect=interrupted):
+            self.a('addSource',400,id=pid,replace=sid,**SOURCE)
+        server.init()
+        p=self.a('state')['profiles'][0]
+        self.assertEqual(p['ingestion']['status'],'failed')
+        self.assertEqual(p['sources'],current['sources'])
+        with closing(server.connect()) as db,db:
+            db.execute("update ingestion set status='processing' where profile=?",(pid,))
+        server.init()
+        self.assertEqual(self.a('ingestionStatus',id=pid)['ingestion']['status'],'interrupted')
+        result=self.a('addSource',id=pid,**dict(SOURCE,text=NOTES+' New text.'))
+        self.assertEqual(result['profiles'][0]['ingestion']['status'],'indexed')
+        self.a('deleteProfile',id=pid)
+        with patch.object(server,'now',return_value=server.now()+server.MONTH+1):
+            server.init()
+        with closing(server.connect()) as db:
+            self.assertEqual(db.execute('select count(*) from ingestion').fetchone()[0],0)
+
+    def test_restart_invalidates_pending_extraction(self):
+        pid=self.create()
+        original=server.extract
+        def restart(data):
+            server.init()
+            return original(data)
+        with patch.object(server,'extract',side_effect=restart):
+            self.a('addSource',409,id=pid,**dict(SOURCE,text=NOTES+' New content.'))
+        p=self.a('state')['profiles'][0]
+        self.assertEqual(p['ingestion']['status'],'interrupted')
+        self.assertEqual(len(p['sources']),1)
+
     def test_duplicate_upload_before_transcription(self):
         pid = self.create()
         self.a('addSource',409,id=pid,**SOURCE)
@@ -481,7 +622,7 @@ class HTTPTests(unittest.TestCase):
         server.init()
         with closing(server.connect()) as db:
             self.assertEqual(rev,db.execute('select revision from profiles').fetchone()[0])
-            self.assertEqual(db.execute('pragma user_version').fetchone()[0],2)
+            self.assertEqual(db.execute('pragma user_version').fetchone()[0],3)
             self.assertFalse(db.execute('pragma foreign_key_check').fetchall())
 
     def test_recover_maintenance(self):

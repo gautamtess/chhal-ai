@@ -130,6 +130,7 @@
   },
   {
     "title": "ComicBook episode guide · Dr. Wong",
+    "principle": "Experiencing the benefits of therapy can change a skeptic’s attitude.",
     "url": "https://comicbook.com/anime/news/rick-and-morty-season-7-episode-3-recap-spoilers/",
     "text": "My attitude toward therapy changed. In season seven I was going back to see Dr. Wong because the sessions actually helped. Yes, I heard myself say that.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -161,6 +162,7 @@
   },
   {
     "title": "ComicBook episode guide · Revenge",
+    "principle": "Achieving revenge can leave the person who sought it feeling empty.",
     "url": "https://comicbook.com/anime/news/rick-and-morty-season-7-episode-5-recap-spoilers/",
     "text": "I finally killed Rick Prime in season seven. I spent all that time chasing revenge and then went back to my routine feeling empty. Funny what a lousy victory that turned out to be.",
     "license": "Original simulation summary. Reference material excluded.",
@@ -199,6 +201,7 @@
   },
   {
     "title": "Rick · Morty's secret refill",
+    "principle": "Soda concealed a shortage of portal fluid. A cover story is no evidence of a working substitute.",
     "url": "https://trepo.tuni.fi/bitstream/handle/10024/149972/LaitinenRiikka.pdf",
     "text": "Morty used my portal gun without asking and nearly ran out of portal fluid. He tried to hide the missing fluid with Mountain Dew. I noticed. Soda was his cover story.",
     "kind": "canon",
@@ -224,6 +227,7 @@
   },
   {
     "title": "Rick · When the gun runs dry",
+    "principle": "Opening a portal home requires a supply of portal fluid.",
     "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_5",
     "text": "After the Citadel disaster we were stranded without portal fluid. The gun needs its supply to open a way home.",
     "kind": "canon",
@@ -337,6 +341,7 @@
   },
   {
     "title": "Rick · Jerry's golf lesson",
+    "principle": "Adding more helpers to a task that frustrates one Meeseeks risks leaving a whole crowd stuck.",
     "url": "https://en.wikipedia.org/wiki/Meeseeks_and_Destroy",
     "text": "Jerry wanted to shave two strokes off his golf game. His frustrated Meeseeks summoned help and soon an entire crowd of them was stuck with Jerry.",
     "kind": "canon",
@@ -519,6 +524,7 @@
   },
   {
     "title": "Rick · Microverse Battery",
+    "principle": "The spaceship depends on electricity generated inside the battery. Loss of generation threatens its power supply.",
     "url": "https://trepo.tuni.fi/bitstream/handle/10024/149972/LaitinenRiikka.pdf",
     "text": "My spaceship runs on a Microverse Battery. It contains a miniature universe whose inhabitants generate electricity.",
     "kind": "canon",
@@ -542,6 +548,7 @@
   },
   {
     "title": "Rick · Keeping Summer safe",
+    "principle": "The car’s protection of Summer risks escalating a conflict with strangers.",
     "url": "https://en.wikipedia.org/wiki/Rick_and_Morty_season_2",
     "text": "I left my flying car in charge of Summer’s safety. After escalating things with strangers it negotiated a peace treaty between humans and spiders.",
     "kind": "canon",

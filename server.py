@@ -189,6 +189,7 @@ def init():
     DATA.mkdir(parents=True,exist_ok=True)
     with closing(connect()) as db, db:
         migrate(db)
+        db.execute("update ingestion set status='interrupted' where status='processing'")
         for row in db.execute('select id,ready from profiles where owner is not null'):
             passages = (dict(text=chunk) for source in db.execute(
                 'select chunks from sources where profile=?',(row['id'],)) for chunk in json.loads(source[0]))
@@ -315,13 +316,25 @@ class Request:
         return p['owner']==self.email or p['visibility']=='public' or bool(self.one(
             'select 1 from permissions where profile=? and email=? and approved=1',p['id'],self.email))
 
-    def state(self):
+    def chat_page(self,cid,before=None):
+        row=self.one('select messages from chats where participant=? and id=?',self.email,cid)
+        check(row,'Chat unavailable.',403)
+        messages=json.loads(row['messages'])
+        end=len(messages) if before is None else before
+        check(0<=end<=len(messages),'Chat changed. Reopen the conversation.',409)
+        start=max(0,end-40)
+        return dict(messages=messages[start:end],earlier=start)
+
+    def state(self,active=None):
         out = dict(email=self.email,profiles=[],chats=[])
         if not self.email:
             return out
         out['groqReady']=bool(self.one('select 1 from groq_keys where email=?',self.email))
         mine = {r['profile']:r['approved'] for r in self.sql(
             'select profile,approved from permissions where email=?',(self.email,))}
+        uploads = {r['profile']:dict(status=r['status'],started=r['started']) for r in self.sql(
+            'select i.profile,i.status,i.started from ingestion i join profiles p on p.id=i.profile where p.owner=?',
+            (self.email,))}
         managed = {}
         for r in self.sql('select profile,email,approved from permissions join profiles on profiles.id=profile where owner=?',(self.email,)):
             managed.setdefault(r['profile'],[]).append(r)
@@ -347,12 +360,20 @@ class Request:
                 cloudAllowed=access and self.cloud_allowed(p),
                 cloudPolicy=p['cloud_policy'] if owner else None,
                 access=access,shareSources=bool(p['share']),questions=json.loads(p['questions']),
+                ingestion=uploads.get(pid) if owner else None,
                 pending=mine.get(pid)==0,
                 grants=[r['email'] for r in permissions if r['approved']],
                 requests=[r['email'] for r in permissions if not r['approved']],
                 sources=shared.get(pid,[]) if visible else []))
-        out['chats'] = [dict(id=c['id'],profile=c['profile'],name=c['name'],messages=json.loads(c['messages']))
-                        for c in self.sql('select * from chats where participant=? order by id',(self.email,))]
+        if active is None:
+            # Compatibility for local scripts that inspect the complete history.
+            out['chats'] = [dict(id=c['id'],profile=c['profile'],name=c['name'],messages=json.loads(c['messages']))
+                            for c in self.sql('select * from chats where participant=? order by id',(self.email,))]
+        else:
+            for c in self.sql('''select id,profile,name,substr(json_extract(messages,'$[0].content'),1,160) as title
+                                  from chats where participant=? order by id''',(self.email,)):
+                page=self.chat_page(active) if c['id']==active else dict(messages=[])
+                out['chats'].append(dict(c,**page))
         return out
 
     def cloud_allowed(self,p):
@@ -439,6 +460,16 @@ class Request:
         check(p['ready'],'Insufficient knowledge for chat.')
         history = json.loads(c['messages'])
         provider=d.get('provider','local')
+        request_id=d.get('requestId')
+        if request_id is not None:
+            check(isinstance(request_id,str) and re.fullmatch(r'[0-9a-f]{32}',request_id),
+                  'Invalid message identifier.')
+            for index,turn in enumerate(history):
+                if turn.get('requestId')==request_id:
+                    check(turn.get('content')==question and index+1<len(history)
+                          and history[index+1].get('provider','local')==provider,
+                          'Message changed. Refresh and try again.',409)
+                    return
         check(isinstance(provider,str) and (provider=='local' or provider in model.GROQ_MODELS),'Unknown provider.')
         if history:
             check(provider==history[-1].get('provider','local'),'Start a new chat to change providers.')
@@ -455,7 +486,10 @@ class Request:
                    provider=provider,calls=stats['calls'],seconds=round(time.perf_counter()-started,3))
         if answer.get('mode'):
             msg['mode'] = answer['mode']
-        history.extend([dict(role='user',content=question,citations=[]),msg])
+        sent=dict(role='user',content=question,citations=[])
+        if request_id:
+            sent['requestId']=request_id
+        history.extend([sent,msg])
         changed = self.sql("""update chats set messages=?,revision=revision+1
             where id=? and participant=? and revision=?""",(json.dumps(history),cid,self.email,c['revision']))
         check(changed.rowcount,'Chat changed. Refresh and try again.',409)
@@ -468,8 +502,11 @@ class Request:
         # reads may use null when a valid browser cookie already exists.
         if 'expectedEmail' in d and not (action=='state' and d['expectedEmail'] is None):
             check(d['expectedEmail']==self.email,'Account changed. Refresh to continue.',401)
+        active=d.get('activeChat')
+        if active is not None:
+            check(type(active) is int and 0<=active<2**63)
         if action=='state':
-            return self.state()
+            return self.state(active)
         if action in ('signup','login','recover'):
             self.sign_in(action,d)
         elif action=='logout':
@@ -490,6 +527,10 @@ class Request:
                 return dict(available=not self.one('select 1 from profiles where name=?',handle(d)))
             elif action=='save':
                 self.save(d)
+            elif action=='addSource':
+                self.index_source(d)
+            elif action=='chatPage':
+                return self.chat_page(ident(d),ident(d,'before'))
             elif action=='send':
                 self.send(d)
             elif action=='deleteChat':
@@ -499,11 +540,36 @@ class Request:
                 result = self.profile_action(action,d)
                 if result is not None:
                     return result
-        return self.state()
+        return self.state(active)
+
+    def index_source(self,d):
+        """Persist status across a lost client connection without storing failed input."""
+        pid=ident(d)
+        self.profile(pid,owner=True)
+        check(not self.one("select 1 from ingestion where profile=? and status='processing'",pid),
+              'A source is already processing for this profile. Check Knowledge for progress.',409)
+        job=secrets.token_hex(16)
+        self.sql("insert or replace into ingestion values(?,?,?,'processing')",(pid,job,now()))
+        # slow() commits the marker before extraction. Mark the result in the
+        # same transaction as the source so a crash cannot claim false success.
+        try:
+            self.profile_action('addSource',d)
+            updated=self.sql("update ingestion set status='indexed' where profile=? and job=? and status='processing'",
+                             (pid,job))
+            check(updated.rowcount,'Indexing was interrupted. Please try again.',409)
+        except Exception:
+            self.db.rollback()
+            with self.db:
+                self.sql("update ingestion set status='failed' where profile=? and job=? and status='processing'",
+                         (pid,job))
+            raise
 
     def profile_action(self,action,d):
         pid = ident(d)
         p = self.profile(pid,owner=action not in ('request','newChat','readSource'),deleted=action=='restore')
+        if action=='ingestionStatus':
+            row=self.one('select status,started from ingestion where profile=?',pid)
+            return dict(ingestion=dict(row) if row else None)
         if action=='request':
             check(p['visibility']=='visible' and not self.allowed(p),'Profile unavailable.',403)
             self.sql('insert or ignore into permissions values(?,?,0)',(pid,self.email))
@@ -539,6 +605,8 @@ class Request:
                         check(not self.one('select 1 from sources where profile=? and fingerprint=?',pid,fingerprint),
                               'This file is already in the profile.',409)
                 material,original = self.slow(p,extract,d)
+            if action=='removeSource':
+                self.sql("delete from ingestion where profile=? and status!='processing'",(pid,))
             if action=='removeSource' or d.get('replace'):
                 sid = ident(d,'source' if action=='removeSource' else 'replace')
                 cursor = self.sql('delete from sources where id=? and profile=?',(sid,pid))
