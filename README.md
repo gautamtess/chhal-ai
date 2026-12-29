@@ -1,112 +1,97 @@
-# Chhal AI (छल) · V1.0 for Windows
+# Chhal AI (छल)
 
-The personality determines how the chatbot responds. The knowledge base determines what it knows. Neither should compromise the integrity of the other.
+Chhal AI is a local-first app for creating AI personalities from your own material and chatting with them. Capture the way someone speaks, the stories they tell, and the ideas they care about through writing, interviews, and recordings.
 
-**Internal testing edition**
-[Read the prototype guide](docs/Prototype.md) for a product overview, verification results and storage boundaries. See [release gates](docs/Production.md), [installation and rollback](docs/Release.md) and [benchmark results](docs/V1-quality-results.md).
+You could preserve family stories with a relative’s permission, explore a fictional character you’re writing, or turn your own notes into a conversational profile. The included profiles are examples. You can create and manage your own entirely through the app.
 
-## Start here
+> The personality determines how the chatbot responds. The knowledge base determines what it knows.
 
-On the prepared Windows PC, open http://127.0.0.1:8765/. If the service is stopped, double-click Start-Chhal.cmd in this directory, keep the console open and use the address printed. Press Ctrl+C in that console to stop. Use only test data. Create a local account, then open Discover. No credentials are built into the application.
+[Quick start](#quick-start) · [Create a personality](#create-a-personality) · [Privacy](#privacy-and-sharing) · [Roadmap](#roadmap)
 
-- [Guided product tour](docs/Walkthrough.md)
-- [Requirements, decisions and project status](STATUS.md)
-- [Account security, configuration and data lifecycle](docs/backend.md)
-- [Knowledge guide, example questions and credits](docs/KNOWLEDGE.md)
-- [Prototype quality results](docs/Evaluation.md)
-- [Rick and Kishimoto hybrid experiment and comparison](docs/hybrid/Report.md)
+## Features
 
-## Personality files
+- **Personality profiles** — Describe a conversational style, or ask Chhal AI to suggest one from your sources. Review and edit the suggestion before saving.
+- **A knowledge base for each profile** — Paste text, upload documents or recordings, or import public web pages and YouTube links. Add or replace sources as your collection grows.
+- **Source-based conversations** — Chat casually, ask follow-up questions, and inspect citations for factual answers. New knowledge becomes available in existing chats once indexing finishes.
+- **Independent chat histories** — Start separate conversations with the same personality and return to each one later.
+- **Controlled sharing** — Keep a profile hidden, make it discoverable by request, or open it to all accounts on the same installation.
+- **Local or optional cloud inference** — Run Qwen on your CPU without an API key. If the profile owner allows it, you can also use your own Groq key.
 
-Each folder under [personalities](personalities/) contains a complete data bundle for one sample. Keep the folder name and profile name identical. Restart the local server after edits.
+## Quick start
 
-| File | Contents |
-| --- | --- |
-| profile.json | Name, description, image reference and suggested questions |
-| knowledge.json | Sourced passages and applicable search aliases |
-| behaviour.json | Style and situation-specific voice cues |
-| catalog.json | Episode and credit records or dated historical events |
+V1.0 runs on **Windows x64** in a desktop browser. You’ll need Python 3.11+ with pip, Node.js 22.9+ x64 with npm, Windows curl, and several GB of free disk space. Make sure the commands are on your PATH. The initial setup requires internet access.
 
-Research and licensing notes live in [research](research/). The [catalog importer](tools/import_catalog.py) refreshes Rick and Kishimoto metadata. Historical test inputs stay separate under docs. The existing setup, launch and evaluation commands still work from the project root.
+### 1. Get the app
 
-### Sample knowledge and retrieval
+Download and extract the repository ZIP, or clone it with Git.
 
-In Rick Sanchez and Masashi Kishimoto chats, try “What is the liquid in your portal gun?” or “What is Hinata’s kekkei genkai?” Then ask about the creator’s personal inspiration. A source about a story cannot establish the author's intent. Try “What is a storyboard?” to see a general explanation labeled as unverified. For a metadata lookup try “When did Naruto episode 1 air?” See [catalog licensing](research/catalog.md).
+```powershell
+git clone https://github.com/gautamtess/chhal-ai.git
+cd chhal-ai
+```
 
-Keep the personalities directory with the app. The server loads those bundled files locally. Curated source summaries appear under Knowledge. Episode titles, dates and selected credits use a separate lookup index. Groq quotas are per model. A rate-limited thread keeps its provider. Pick another available model in a new thread if needed.
+### 2. Install and launch
 
-## Clean Windows x64 installation
+From the project folder, double-click `Setup.cmd` and wait for the ready message. Then double-click `Start-Chhal.cmd`. You can also run both from PowerShell.
 
-Test host used Python 3.15.2, Node.js 26.14 and Windows curl. Install Python 3.11+ and Node.js 22.9+ x64 on PATH. Allow several GB free. Run from the project directory in PowerShell. Setup requires internet for packages and the public model download. No service account, API key or subscription is needed.
-
-~~~powershell
+```powershell
 .\Setup.cmd
 .\Start-Chhal.cmd
-~~~
+```
 
-Setup uses npm ci with the committed lockfile, a CPU-only native package and disabled install scripts, then pip into vendor and a checksum-verified model into runtime. To check the model again run python fetch_model.py. Copy only project source, dependency manifests, personalities, docs, research, tools, tests, migrations and public assets to another machine. Use a Git archive for the source snapshot. Exclude .env, runtime, vendor, data, local recordings, review photos and any custom private directories. Source distribution does not include the model weights. Keep third-party notices when redistributing dependencies.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765) and choose **Create account**. Your account belongs to this installation.
 
-On launch server.py initializes SQLite and synchronizes the four built-in profiles in place, preserving their chat histories. To independently initialize a new dataset, set CHHAL_DATA to a fresh directory outside public before launch, as in [the data guide](docs/backend.md). CHHAL_PORT changes the loopback port. CHHAL_MODEL can point to a local instruction-tuned GGUF supported by the runtime. Use an absolute path and repeat evaluation when changing models. The runtime requires a supported chat template. Offline operation after setup excludes URL import.
+Keep the terminal open while using the app. Press **Ctrl+C** to stop it. On subsequent launches, run only `Start-Chhal.cmd`.
 
-## Architecture and choices
+## Create a personality
 
-1. Browser modules, plain CSS and same-origin JSON requests keep the desktop UI portable. No bundler or remote fonts. Python serves static files and application endpoints through a loopback-only threaded HTTP service. This is an internal test server.
-2. SQLite persists permissions, accounts, sessions, extracted source text, paragraph chunks and messages. Each request uses the authenticated participant. Generation and downloads happen outside the write lock. The server checks session, profile revision and access again before committing. Jobs run synchronously in request threads. No separate queue or database service is required.
-3. knowledge.py validates formats and creates chunks. Retrieval ranks only the current profile’s chunks by weighted lexical overlap with limited morphology and query expansion. The lexical index is computed per request. Dense embeddings and a vector database were deferred to avoid loading another model on an 8 GB PC. This misses paraphrases and does not scale to large libraries. Readiness checks usable volume and diversity, not whether someone’s personality has been captured accurately.
-4. engine.py selects evidence, constrains unsupported questions and checks generated text. Recent questions help resolve follow-ups within a single chat. Earlier generated text does not become evidence. Exact-number, quotation, entity and lexical checks can reject a draft and surface a labeled source excerpt. Missing evidence triggers rotating tone-based refusals. These safeguards cannot prove entailment or fully block prompt injection. Knowledge accessible through chat may be reproduced in replies even when full-document browsing is disabled.
-5. model.py serializes calls to a persistent Node child through private standard streams, with a 300-second inference timeout after queueing. inference.mjs uses node-llama-cpp 3.22.5 (MIT) on two CPU threads with a 2048-token window, temperature zero and cleared sequence between prompts. [Qwen2.5-0.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) is a 491 MB Apache-2.0 general-purpose model. With Local Qwen, retrieval, generation and checks stay on this machine. Model failure returns an error. No cloud fallback.
+1. Select **Create profile**. Give the personality a display name, a unique handle, and a description. New profiles are private and hidden by default.
+2. Describe how the personality should sound. For example, “Warm and practical. Use short sentences and explain ideas through everyday examples.”
+3. Choose **Create and add knowledge** → **Add source**. Add material you have permission to use, identify its origin, and select **Add and index**.
+4. Once the profile is ready, choose **New chat**. Try a greeting, then ask a question that only the source material can answer. Open **Sources** to check the evidence.
 
-## Test commands
+For a hands-on example, try [the library exercise](http://127.0.0.1:8765/guide/index.html) while the app is running. Ask about a delivery schedule, add the missing information, then ask again in the same chat.
 
-~~~powershell
-python -m unittest discover -s tests -v
-node --test tests/ui.test.mjs
-python -X utf8 evaluate.py runtime/review-new.jsonl --quick
-python -X utf8 evaluate.py runtime/extended-new.jsonl
-~~~
+### Supported sources
 
-Use a fresh results filename each time. The last two commands run live model evaluation, so run them separately from interactive use. The extended prototype set has 30 cases. The V1 evaluation uses 200 cases. Run `python tools/v1_quality.py local` with the public fixtures. The HTTP integration suite starts its own temporary database and port. It isolates generation from deterministic workflow checks. Sample-only reports can be shared, but private transcripts must never enter the repository.
+| Source | What Chhal AI uses |
+| --- | --- |
+| Pasted text, TXT, Markdown | Written content |
+| PDF and DOCX | Extractable text. Scanned PDFs need a text layer. |
+| Public HTTPS pages | A snapshot of the page’s readable text |
+| Audio, video and YouTube | English captions or speech transcribed locally |
 
-## Conversation routing
+Uploads are limited to 10 MiB per file. See the [knowledge guide](docs/KNOWLEDGE.md) for supported formats and processing limits.
 
-Try “Hi How are you?”, “Thank you!” and then “Hi, where were you born?” with Masashi Kishimoto. The first two turns use the selected model without source retrieval. A greeting attached to a question leaves the evidence requirement in place. A social interlude does not become the topic of a later factual follow-up.
+## What to expect
 
-Common conversational turns skip retrieval. With Groq enabled, the model handles open-ended turns in context and can request the evidence path for factual questions. Explicit factual patterns also route directly to retrieval. Casual turns can use up to six recent messages in the same conversation, with each message limited to 320 characters. Previous factual replies can be referenced for clarification but cannot authorize a new factual claim. The offline model uses simpler English rules for casual messages. Ambiguous intent, slang and conversational tone still require review.
+Chhal AI creates a **text-based simulation**. A profile can reflect someone’s documented experiences and communication style, but it cannot authenticate their identity, recover unrecorded memories, or speak on their behalf. Audio and video contribute spoken content. The app does not clone voices or interpret visual scenes.
 
-Run `python -X utf8 evaluate_conversation.py runtime/conversation-new.jsonl` for the seven-turn Groq conversation suite per personality. It uses fixed synthetic prompts and a temporary database. Review each response for relevance, especially after corrections and topic changes. A social label alone does not establish quality.
+When the sources don’t support a factual answer, the assistant is designed to acknowledge the gap. It can still misinterpret a question, miss a relevant passage, or make a mistake. Check citations before relying on an answer. **Ready** means the profile has enough usable text to start chatting. How well it reflects a personality depends on the range and quality of the sources.
 
-To repeat the live HTTP checks using an isolated database, run python -X utf8 evaluate_social.py runtime/social-new.jsonl. Use a new filename. Inspect the actual content for naturalness as well as the automated routing checks.
+## Privacy and sharing
 
-## Personal Groq keys
+- Local chat works offline after setup. Importing links and using Groq require internet access.
+- Accounts, chats, and uploaded originals are stored locally under `data/` by default. Anyone with filesystem access can read the database and files. Use a trusted Windows account and protect backups.
+- People with chat access may learn details from a source even when full-text browsing is disabled. Keep sensitive material in a separate private profile.
+- To use Groq, add your own key in **Account settings**. With your consent, Groq receives the prompt, selected conversation history, profile details, and relevant source excerpts. Each account uses its own key and quota.
 
-With a personal key, eligible new chats preselect GPT-OSS 20B. Choose Local Qwen or explicitly consent to Groq before sending. User-created profiles default to **Only me** for Groq, including profiles created before this update. Under **Edit profile → Groq access**, choose **Everyone with chat access** to allow other participants or **Local only** to disable Groq. Style suggestions stay local. Each conversation keeps the model chosen on its first successful turn. If permission is withdrawn, the old cloud chat stays readable. Start a new local chat to continue.
+V1.0 is intended for local use on a trusted machine. Keep the server on the local computer and avoid exposing it to the public internet.
 
-Groq receives prompts, profile name and style, selected chat context and relevant excerpts over HTTPS. The original documents stay local. Permission to read full sources is a separate setting. Avoid personal information. Each request uses only the signed-in participant’s credential, regardless of who owns the profile. Without a personal key, use Local Qwen.
+## Roadmap
 
-1. Use only an organization on the [Groq Free plan](https://console.groq.com/docs/rate-limits). The app cannot verify billing status from a key. No automatic model substitution, paid upgrade or fallback.
-2. Create a [Groq API key](https://console.groq.com/keys). In **Account settings → AI providers · Groq**, enter the key and choose **Validate and save**. Validation checks the Groq model list. This does not guarantee access to every model. Use **Test saved key**, **Validate and replace** or **Remove key** to manage it. To revoke a credential, use the Groq console.
-3. Open an eligible profile, choose New chat, then select Groq in the Model list. Replies show the route and server time. Guarded responses with no inference are labeled separately. Rate limits, invalid credentials and connection errors surface in the UI.
+These are potential improvements for future releases.
 
-### Developer comparisons
+- Better retrieval when a question uses different wording from the original source.
+- Clearer separation of speakers in interviews and recordings.
+- Progress and cancellation controls for long imports.
+- Faster searches across large knowledge collections.
+- Stronger local data protection and isolation for document processing.
 
-Groq benchmarks prompt for your Chhal account email and password and use only your saved personal key. Local runs need no credential. No shared key file is used.
+## Documentation
 
-Run python -X utf8 benchmark_roster.py runtime/new-roster-run for the four-model sample benchmark. Use a new directory each time. Compare-Groq.cmd and compare_providers.py replay the archived three-profile comparison only. Raw results and Markdown output go to runtime. The runner spaces Groq calls and uses an isolated temporary SQLite database. It never reads personal chats or uploaded documents.
+[Walkthrough](docs/Walkthrough.md) · [Setup and upgrades](docs/Release.md) · [Data and backups](docs/backend.md) · [Testing and limitations](docs/Verification.md)
 
-~~~powershell
-python -X utf8 compare_providers.py local runtime/local-run.jsonl
-python -X utf8 compare_providers.py groq runtime/groq-run.jsonl
-python -X utf8 provider_report.py runtime/local-run.jsonl runtime/paired.md --groq runtime/groq-run.jsonl
-~~~
+## License
 
-Use new result names for each run. The [Groq chat endpoint](https://console.groq.com/docs/reasoning) supports GPT-OSS 20B, GPT-OSS 120B, Qwen 3.8 27B and ALLaM 2 7B here. All use temperature zero. The first three use low reasoning effort with reasoning output disabled. Completion allowance includes extra capacity for internal reasoning. Same application prompts and retrieval checks apply to both providers. This compares two end-to-end configurations, so model capability, hardware and network all affect results.
-
-### Current four-profile benchmark
-
-See [comparison and transcripts](docs/roster/Report.md) and [sample provenance](research/NEW-SOURCES.md). Run python -X utf8 benchmark_roster.py runtime/another-run from a configured installation for a new set of sample-only records. The script uses transient test accounts, with one independent thread per provider and four separate chats per thread. The reviewed scores in the report apply only to the recorded run. Archived evaluations using the earlier three profiles remain available for historical reference.
-
-## Local-only files
-
-Keep credentials, application data, installed packages, models and generated test runs on the local machine. The reviewed fixture `docs/local-comparison.jsonl` is required by Compare-Groq.cmd. Include all four folders in `personalities/` and the snapshots in `docs/hybrid/control/` when sharing the source. Fresh checkouts use bundled SVG artwork for the four sample profiles. Optional local review photos take precedence when present.
-
-Keep original recordings in the ignored `personalities/<name>/videos/` directories. The application reads timestamped summaries from knowledge.json and editorial cues from behaviour.json. Dropping a file in that directory does not index it. For user profiles, import a recording or YouTube link from **Knowledge → Add source**. See the [speech import guide](docs/KNOWLEDGE.md#video-and-audio). See [recording notes](research/videos.md), [Jobs](research/jobs-research.md), [Gandhi](research/gandhi-research.md) and [historical timelines](research/timelines.md). Restart the application after editing bundled files. Exact historical event queries such as “When was the first iPhone announcement?” use the dated catalog. Other factual questions use ranked passages.
+The application code is available under the [MIT License](LICENSE). Third-party models, dependencies, and source material retain their respective licenses.
