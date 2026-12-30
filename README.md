@@ -61,7 +61,9 @@ For a hands-on example, try [the library exercise](http://127.0.0.1:8765/guide/i
 | Public HTTPS pages | A snapshot of the page’s readable text |
 | Audio, video and YouTube | English captions or speech transcribed locally |
 
-Uploads are limited to 10 MiB per file. See the [knowledge guide](docs/KNOWLEDGE.md) for supported formats and processing limits.
+Upload up to **2 GiB per video**, 500 MiB per audio file, 100 MiB per PDF, 50 MiB per DOCX, or 25 MiB per TXT or Markdown file. Local transcription supports up to four hours of audio.
+
+Keep the tab open during transfer. If interrupted, return to **Knowledge** and select the same file within seven days to resume. Once the transfer finishes, indexing continues in the background while the server runs. You can check progress, cancel the job, or keep chatting with previously indexed material. See the [knowledge guide](docs/KNOWLEDGE.md) for supported formats and processing limits.
 
 ## What to expect
 
@@ -84,8 +86,7 @@ These are potential improvements for future releases.
 
 - Better retrieval when a question uses different wording from the original source.
 - Clearer separation of speakers in interviews and recordings.
-- Progress and cancellation controls for long imports.
-- Faster searches across large knowledge collections.
+- Batch imports and better search for frequently occurring terms in large collections.
 - Stronger local data protection and isolation for document processing.
 
 ## Documentation

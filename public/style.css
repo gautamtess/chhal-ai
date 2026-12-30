@@ -118,6 +118,11 @@ img.cover{display:block;object-position:center}
 dialog{width:min(520px,94%);border:none;padding:25px;border-radius:18px;max-height:90dvh;color:inherit}
 dialog::backdrop{background:#122c2688}
 dialog>.spread{margin-bottom:20px}
+.source-pages{margin-top:16px}
+.source-pages label{flex-direction:row;gap:6px}
+.source-pages input{width:4.5em;padding:8px}
+.source-pages button{padding:8px}
+.source-pages+.source-body{max-height:50dvh;overflow:auto;scrollbar-gutter:stable}
 .dialog-error:not(:empty){margin-top:15px}
 #toast:not(:empty){position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#184d42;color:white;padding:14px 22px;border-radius:14px;z-index:6;min-width:min(280px,90%);text-align:center}
 #toast.error{background:#853927}
@@ -128,6 +133,13 @@ main:has(.conversation){padding-block:0}
 #log{overflow:auto;flex:1;overflow-anchor:none;min-height:120px;scrollbar-gutter:stable}
 .earlier{margin:0 auto 20px;color:var(--green);font-size:14px}
 #ingestion,.indexing{padding:13px;border-radius:12px;background:var(--mist);color:var(--green);font-size:14px}
+#ingestion{padding:0}
+.upload-link{display:block;width:100%;border:none;text-align:left;background:none}
+.upload-link+.upload-link{border-top:1px solid #b0d5c4}
+.upload-link:hover{background:#cfe4d9}
+#source-progress.indexing{margin:20px 0}
+.upload-meter strong{display:block;font-variant-numeric:tabular-nums}
+.upload-meter progress{display:block;width:100%;height:9px;margin:10px 0 14px;accent-color:var(--green)}
 .indexing p{margin:9px 0 15px;color:var(--ink)}
 .provider label,dialog h2,.pair label{min-width:0}
 button,dialog{overflow-wrap:anywhere}

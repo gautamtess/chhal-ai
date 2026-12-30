@@ -14,66 +14,134 @@ from contextlib import closing
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
-from xml.etree import ElementTree
-from video_ingest import TIMECODE
+from xml.parsers import expat
+from video_ingest import TIMECODE, FILE_LIMITS as MEDIA_LIMITS
+
+MiB = 1024**2
+DOCUMENT_LIMITS = {'.txt':25*MiB, '.md':25*MiB, '.pdf':100*MiB, '.docx':50*MiB}
+FILE_LIMITS = {**DOCUMENT_LIMITS, **MEDIA_LIMITS}
+MAX_DOCUMENT_CHARS = 25*MiB
 
 VENDOR = str(Path(__file__).resolve().parent / 'vendor')
 if VENDOR not in sys.path:
     sys.path.append(VENDOR)
 
 
-def _clean(text):
-    if not text.strip():
+def _clean(text,limit=1_000_000):
+    if len(text)>limit or re.search(r'[\x00-\x08\x0e-\x1f]',text):
+        raise ValueError(f'Use readable text of at most {limit:,} characters.')
+    text=text.strip()
+    if not text:
         raise ValueError('No text found. Scanned documents require a text layer.')
-    if len(text)>1_000_000 or re.search(r'[\x00-\x08\x0e-\x1f]',text):
-        raise ValueError('Use readable text of at most 1,000,000 characters.')
-    return text.strip()
+    return text
 
 
-def _docx(raw):
-    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-        info = archive.getinfo('word/document.xml')
-        if info.file_size > 8*1024*1024 or info.flag_bits & 1:
-            raise ValueError('Unsupported DOCX size or encryption.')
-        xml = archive.read(info)
-    # UTF-8 only, no DTD, no external relationships or attachment traversal.
-    body = xml.decode('utf-8-sig')
-    if '<!DOCTYPE' in body or '\0' in body:
+def _check(cancelled):
+    if cancelled and cancelled():
+        raise ValueError('Processing cancelled.')
+
+
+def _docx(stream,limit,cancelled):
+    # Read only the main document, never attachments or relationships. Expat's
+    # callbacks avoid retaining a tree for every paragraph of a large archive.
+    parser=expat.ParserCreate('UTF-8',namespace_separator=' ')
+    result=io.StringIO()
+    ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main '
+    depth=paragraphs=0
+    def reject(*args):
         raise ValueError('Unsupported DOCX markup.')
-    root = ElementTree.fromstring(body)
-    ns = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
-    return '\n'.join(''.join(n.text or '' for n in p.iter(ns+'t')) for p in root.iter(ns+'p'))
+    def append(text):
+        if result.tell()+len(text)>limit:
+            raise ValueError('DOCX text exceeds the character limit.')
+        result.write(text)
+    def start(tag,attrs):
+        nonlocal depth,paragraphs
+        depth+=1
+        if depth>256:
+            reject()
+        if tag==ns+'p':
+            paragraphs+=1
+            if result.tell():
+                append('\n')
+        if tag==ns+'t' and paragraphs:
+            parser.CharacterDataHandler=append
+    def end(tag):
+        nonlocal depth,paragraphs
+        depth-=1
+        if tag==ns+'t':
+            parser.CharacterDataHandler=None
+        if tag==ns+'p':
+            paragraphs-=1
+    parser.StartDoctypeDeclHandler=reject
+    parser.StartElementHandler=start
+    parser.EndElementHandler=end
+    with zipfile.ZipFile(stream) as archive:
+        info = archive.getinfo('word/document.xml')
+        if info.file_size > 64*MiB or info.flag_bits & 1:
+            raise ValueError('Unsupported DOCX size or encryption.')
+        with archive.open(info) as xml:
+            while block:=xml.read(64*1024):
+                _check(cancelled)
+                if b'\0' in block:
+                    reject()
+                parser.Parse(block,False)
+            parser.Parse(b'',True)
+    return result.getvalue()
 
 
-def _pdf(raw):
-    if not raw.startswith(b'%PDF-'):
+def _pdf(stream,limit,cancelled):
+    if stream.read(5)!=b'%PDF-':
         raise ValueError('Invalid PDF.')
+    stream.seek(0)
     try:
         from pypdf import PdfReader
     except ImportError:
         raise ValueError('Install the pypdf dependency to read PDFs.') from None
-    reader = PdfReader(io.BytesIO(raw))
+    reader = PdfReader(stream)
     if reader.is_encrypted or len(reader.pages)>300:
         raise ValueError('Use an unencrypted PDF up to 300 pages.')
     result = io.StringIO()
     for page in reader.pages:
+        _check(cancelled)
         result.write(page.extract_text()+'\n')
-        if result.tell()>1_000_000:
+        if result.tell()>limit:
             raise ValueError('PDF text exceeds the character limit.')
     return result.getvalue()
 
 
-def extract_file(name,raw):
-    if not raw or len(raw)>10*1024*1024:
-        raise ValueError('Use a nonempty file up to 10 MiB.')
-    ext = Path(name).suffix.casefold()
-    if ext not in ('.txt','.md','.pdf','.docx'):
+def _document(stream,ext,limit,cancelled=None):
+    if ext not in DOCUMENT_LIMITS:
         raise ValueError('Choose TXT, Markdown, DOCX or PDF.')
+    _check(cancelled)
     try:
-        text = {'.pdf':_pdf,'.docx':_docx}.get(ext,lambda d:d.decode('utf-8-sig'))(raw)
+        if ext in ('.pdf','.docx'):
+            text={'.pdf':_pdf,'.docx':_docx}[ext](stream,limit,cancelled)
+        else:
+            with io.TextIOWrapper(stream,encoding='utf-8-sig',newline='') as reader:
+                text=reader.read(limit+1)
     except Exception:
+        _check(cancelled)
         raise ValueError('Could not read file. Use UTF-8 text, a standard DOCX or an unencrypted text PDF up to 300 pages.') from None
-    return _clean(text)
+    return _clean(text,limit)
+
+
+def extract_file(name,raw):
+    """Legacy JSON uploads remain subject to the in-memory request limit."""
+    if not raw or len(raw)>10*MiB:
+        raise ValueError('Use a nonempty file up to 10 MiB.')
+    return _document(io.BytesIO(raw),Path(name).suffix.casefold(),1_000_000)
+
+
+def extract_path(path,suffix=None,cancelled=None):
+    """Read a staged document directly from disk, including PDF random access."""
+    path=Path(path)
+    ext=(suffix or path.suffix).casefold()
+    if ext not in DOCUMENT_LIMITS:
+        raise ValueError('Choose TXT, Markdown, DOCX or PDF.')
+    if not 0<path.stat().st_size<=DOCUMENT_LIMITS[ext]:
+        raise ValueError(f'Use a nonempty {ext} file up to {DOCUMENT_LIMITS[ext]//MiB} MiB.')
+    with path.open('rb') as stream:
+        return _document(stream,ext,MAX_DOCUMENT_CHARS,cancelled)
 
 
 class _Page(HTMLParser):
@@ -139,11 +207,34 @@ def extract_url(url):
     return _clean(text)
 
 
+def _paragraphs(text):
+    if len(text)<=1_000_000:
+        yield from re.split(r'\n[ \t\r]*\n',unicodedata.normalize('NFKC',text))
+        return
+    # Bound token lists even for a multi-megabyte line or millions of tiny
+    # paragraphs. Prefer a nearby paragraph/word boundary between blocks.
+    start=total=0
+    while start<len(text):
+        end=min(start+64*1024,len(text))
+        if end<len(text):
+            lower=end-8*1024
+            boundary=text.rfind('\n',lower,end)
+            if boundary<0:
+                boundary=text.rfind(' ',lower,end)
+            if boundary>=0:
+                end=boundary+1
+        block=unicodedata.normalize('NFKC',text[start:end])
+        total+=len(block)
+        if total>MAX_DOCUMENT_CHARS:
+            raise ValueError('Document expands beyond the text limit. Split it and retry.')
+        yield block
+        start=end
+
+
 def chunks(text):
     """Group adjacent sentences, preferring paragraphs over fixed token boundaries."""
-    text = unicodedata.normalize('NFKC',_clean(text))
-    result = []
-    for para in re.split(r'\n[ \t\r]*\n',text):
+    result = {}
+    for para in _paragraphs(_clean(text,MAX_DOCUMENT_CHARS)):
         para = ' '.join(para.split())
         start = 0
         while len(para)-start>640:
@@ -151,11 +242,11 @@ def chunks(text):
             if cut<0:
                 cut = para.rfind(' ',start+200,start+640)
             cut = start+640 if cut<0 else cut+1
-            result.append(para[start:cut].strip())
+            result[para[start:cut].strip()]=None
             start = cut
         if para[start:].strip():
-            result.append(para[start:].strip())
-    return list(dict.fromkeys(result))
+            result[para[start:].strip()]=None
+    return list(result)
 
 
 _STOP = set("""a an and are as at all about any am ask be been before being by can could did do does doing

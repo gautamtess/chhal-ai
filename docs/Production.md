@@ -2,6 +2,16 @@
 
 Approved baseline 73ba964. The [production brief](Production-goals.txt) and latest decisions supersede historical prototype notes in [STATUS](../STATUS.md). Release timing is now based on completeness. Internal Windows release, ₹0. No public deployment. Preserve four samples, English only, independent conversations, local originals, user-specific Groq keys with consent and owner policy, local inference, personality separate from evidence, and historical transcripts when access changes. No commercial services required. Engineering verification complete for local internal testing. No public deployment or owner acceptance is implied.
 
+## V1.0 scalability update · verified
+
+**Completed.** Browser transfers now use resumable 4 MiB chunks, a per-profile durable job, disk checks, background processing, progress and cancellation. Limits are 25 MiB TXT/MD, 50 MiB DOCX, 100 MiB PDF, 500 MiB audio and 2 GiB video with four hours of decoded audio. Local speech uses ten-minute segments. Preview pages contain at most 32,768 characters. Persistent lexical indexes remain profile-specific and are updated with source changes. Uploads and database files stay local.
+
+**Verification.** 155 Python tests (including speech), 12 Node tests and 42 Edge viewport checks passed. Two GiB boundary test passed with a padded short recording. The library exercise produced a cited answer after new evidence arrived. Replay matched both search paths on all 200 cases and 228 turns. The previous full generation baseline is separate. See [verification](Verification.md) for measured trade-offs. Reproduce with `tools/large_upload_qa.py`, `tools/perf_local.py` and `tools/check_index_parity.py <previous-local-run-folder>` on the development machine.
+
+**Release.** 63-file ZIP SHA-256 `b4178193c4fb426e18901212ed74f7830c191e56b28a713f0d84b0d34df07f73`. Trial 06 verified archive contents and reused trial 05 dependencies after setup input checks. A disposable schema 3 to 4 upgrade preserved login, history, readiness and original bytes. All sources were indexed and foreign keys passed. Packaged speech upload, restart and four cited local replies passed. First reply took 7.89 s and warm replies 2.76–3.37 s. Previous ZIP retained separately. No personal data migration or live Groq requests.
+
+**Open work.** No active engineering tasks or blockers for this change. Before switching versions back up the entire stopped data directory. First launch builds indexes. Future measurements include full four-hour transcription, concurrent imports under load and disk growth for real libraries.
+
 ## Handover · complete
 
 The Windows x64 internal build is ready in `runtime/Chhal-AI-1.0-Windows-internal.zip`. See [release and rollback](Release.md), [walkthrough](Walkthrough.md), [verification and backlog](Verification.md) and [quality evaluation](V1-quality-results.md). All V1 engineering gates are closed. No in-progress V1 work or owner blockers. Prior pending entries in the chronological log are historical.

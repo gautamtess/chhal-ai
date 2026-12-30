@@ -50,6 +50,70 @@ async function search(p,expected){
 async function action(p,name){
  await p.locator('#content [data-action='+name+']').first().click()
 }
+async function resumableUpload(p){
+ const offsets=[]
+ const path='**/api/uploadChunk'
+ await p.route(path,route=>{
+   offsets.push(Number(route.request().headers()['x-offset']))
+   return offsets.length===2?route.abort():route.continue()
+ })
+ async function selectFile(changed=false){
+   await p.locator('#modal input[name=file]').evaluate((input,changed)=>{
+     const prefix=new Uint8Array(4*1024*1024).fill(32)
+     if(changed)prefix[0]=97
+     const transfer=new DataTransfer()
+     const body='Our library holds outdoor reading sessions every Saturday at the park next to the museum. '.repeat(400)
+     transfer.items.add(new File([prefix,body,'The final session ends in October.'],
+       'readings.txt',{type:'text/plain',lastModified:1700000000000}))
+     input.files=transfer.files
+     input.dispatchEvent(new Event('change',{bubbles:true}))
+   },changed)
+ }
+ await action(p,'addSource')
+ await selectFile()
+ await p.fill('#modal [name=provenance]','Synthetic fixture')
+ await p.check('#modal [name=permission]')
+ await submit(p,'addSource')
+ await p.waitForSelector('form[data-form=resumeUpload]')
+ await p.reload()
+ await p.waitForSelector('#search')
+ await search(p,1)
+ await p.click('#content [data-arg=knowledge]')
+ await action(p,'resumeUpload')
+ await selectFile(true)
+ await submit(p,'resumeUpload')
+ await p.locator('.dialog-error').filter({hasText:'contents differ'}).waitFor()
+ await selectFile()
+ await submit(p,'resumeUpload')
+ await p.locator('#source-progress').filter({hasText:'Last upload indexed'}).waitFor()
+ assert.deepEqual(offsets,[0,4194304,4194304])
+ await p.unroute(path)
+ await layout(p,'Resumed upload after reload and rejected changed file')
+ await p.locator('#content .row').filter({hasText:'readings.txt'}).locator('[data-action=readSource]').click()
+ await p.waitForSelector('[data-form=sourcePage]')
+ assert.equal(await p.locator('.source-body').textContent().then(text=>text.length),32768)
+ await p.getByRole('button',{name:'Next',exact:true}).click()
+ await p.locator('.source-body').filter({hasText:'The final session ends in October.'}).waitFor()
+ await p.fill('#modal [name=number]','1')
+ await submit(p,'sourcePage')
+ await p.getByRole('button',{name:'Next',exact:true}).waitFor()
+ await layout(p,'Paged source reading')
+ await p.keyboard.press('Escape')
+ await p.route(path,route=>route.abort())
+ await action(p,'addSource')
+ await p.setInputFiles('#modal input[name=file]','public/guide/Shift-notes.txt')
+ await p.fill('#modal [name=provenance]','Guide')
+ await p.check('#modal [name=permission]')
+ await submit(p,'addSource')
+ await p.waitForSelector('form[data-form=resumeUpload]')
+ await p.keyboard.press('Escape')
+ p.once('dialog',dialog=>dialog.accept())
+ await action(p,'cancelUpload')
+ await p.waitForSelector('#content [data-action=addSource]')
+ assert.equal(await p.locator('#content [data-action=readSource]').count(),2)
+ await p.unroute(path)
+ await layout(p,'Cancelled incomplete upload')
+}
 try{
  const a=await account('owner')
  const b=await account('reader')
@@ -80,6 +144,7 @@ try{
  await submit(a,'addSource')
  const reopened=await a.context().newPage()
  reopened.on('pageerror',err=>errors.push(err.message))
+ await reopened.route('**/api/ingestionStatus',route=>route.continue({headers:{...route.request().headers(),'X-QA-Reopened':'yes'}}))
  await reopened.goto(origin)
  await reopened.waitForSelector('#search')
  await search(reopened,1)
@@ -210,6 +275,7 @@ try{
  await submit(a,'addSource')
  await a.waitForSelector('#content [data-action=newChat]')
  await layout(a,'Recovered text upload')
+ await resumableUpload(a)
  await nav(a,'account')
  await a.waitForSelector('[data-action=logout]')
  await layout(a,'Account')

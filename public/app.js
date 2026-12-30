@@ -1,4 +1,5 @@
-import {chatProvider, esc as h, icon, attr, btn, tool, labels, portrait, filterProfiles, canSend, chatTitle, expiry, historyPage, uploadStatus} from './view.js'
+import {chatProvider, esc as h, icon, attr, btn, tool, labels, portrait, filterProfiles, canSend, chatTitle, expiry, historyPage,
+        chunkSize, fileSize, uploadLimits, checkFile, verifyPrefix, uploadPending, sourceStatus} from './view.js'
 
 const $=s=>document.querySelector(s)
 const root=$('#app'), modal=$('#modal'), toast=$('#toast')
@@ -6,7 +7,8 @@ const brand='<div class="brand"><img src="/mark.svg" width="39" height="39" alt=
 const pages={discover:'Discover',profiles:'My profiles',chats:'Chats',requests:'Access requests'}
 const busy={saveGroqKey:'Validating…',testGroqKey:'Testing…',suggest:'Analyzing the sources…',newChat:'Starting chat…',save:'Saving…'}
 let state={email:null}, page='discover', id=0, auth='login', working=false, noticeTimer, nameTimer
-let ingestion=null, retryTurn=null, progressTimer
+let retryTurn=null
+const transfers=new Map()
 const profile=i=>state.profiles.find(p=>p.id===i)
 const chat=i=>state.chats.find(c=>c.id===i)
 const chats=()=>state.chats.slice().reverse()
@@ -18,11 +20,14 @@ function notify(message,error=false){
  toast.textContent=message
  noticeTimer=setTimeout(()=>toast.textContent='',error?8200:4200)
 }
-async function api(action,body={}){
+async function api(action,body={},chunk=null){
  const account=state.email
  let res
  try {
-   res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({activeChat:page==='chat'?id:0,...body,expectedEmail:action==='state'&&!state.email?undefined:state.email})})
+   const headers=chunk?{'Content-Type':'application/octet-stream','X-Profile':String(body.id),
+     'X-Job':body.job,'X-Offset':String(body.offset)}:{'Content-Type':'application/json'}
+   const payload=chunk||JSON.stringify({activeChat:page==='chat'?id:0,...body,expectedEmail:action==='state'&&!state.email?undefined:state.email})
+   res=await fetch('/api/'+action,{method:'POST',headers,body:payload})
  } catch { throw Error('Cannot reach Chhal AI. Check that the local server is running.') }
  const data=await res.json().catch(()=>({error:'Unexpected server response. Try again.'}))
  if(!res.ok || data.error){
@@ -34,8 +39,8 @@ async function api(action,body={}){
 }
 function signedOut(){
  clearTimeout(nameTimer)
- if(ingestion)clearInterval(ingestion.timer)
- ingestion=null
+ for(const transfer of transfers.values())clearTimeout(transfer.timer)
+ transfers.clear()
  retryTurn=null
  modal.replaceChildren()
  toast.textContent=''
@@ -109,10 +114,16 @@ function shell(){
  <main><div id="content"></div></main>`
 }
 function render(){
- clearTimeout(progressTimer)
  document.body.classList.remove('open')
  if(!state.email) return signIn()
  shell()
+ for(const p of owned()){
+   if(uploadPending(p.ingestion)&&!transfers.has(p.id)){
+     const transfer={id:p.id,info:p.ingestion}
+     transfers.set(p.id,transfer)
+     monitor(transfer)
+   }
+ }
  updateIngestion()
  const p=profile(id)
  const views={
@@ -126,7 +137,6 @@ function render(){
  const body=views[page]?.()
  if(!body) return go('discover',0,true)
  $('#content').innerHTML=body
- if(page==='knowledge'&&p?.owner&&p.ingestion?.status==='processing')watchSource(p)
  document.title=($('#content h1')?.textContent||'Chhal AI')+' · Chhal AI'
  if(page==='chat'){
    const log=$('#log'); log.scrollTop=log.scrollHeight
@@ -232,51 +242,167 @@ function editProfile(p){
 function visibilityHint(k){
  return {public:'Everyone can find and chat with this profile.',visible:'Everyone can find this profile and request permission to chat.',hidden:'Only you and people you approve can find or chat with this profile.'}[k]
 }
-function watchSource(p){
- const watching=()=>page==='knowledge'&&profile(id)===p&&p.ingestion?.status==='processing'
- progressTimer=setTimeout(async()=>{
-   if(!watching())return
-   if(working||modal.open)return watchSource(p)
-   try{
-     const current=await api('ingestionStatus',{id:p.id})
-     if(!watching())return
-     if(current.ingestion?.status!=='processing'){
-       const latest=await api('state')
-       if(!watching())return
-       if(working||modal.open)return watchSource(p)
-       state=latest
-       render()
-       return
-     }
-     const marker=$('#source-progress')
-     if(marker)marker.textContent=sourceStatus(current.ingestion)
-   }catch(e){
-     if(!watching())return
-     const marker=$('#source-progress')
-     if(marker)marker.textContent='Unable to refresh indexing status. Retrying…'
-   }
-   if(watching())watchSource(p)
- },3000)
+const current=t=>transfers.get(t.id)===t
+const onKnowledge=t=>page==='knowledge'&&id===t.id
+function forget(t){
+ clearTimeout(t.timer)
+ if(current(t))transfers.delete(t.id)
 }
-function sourceStatus(job){
- const started=new Date(job.started*1000).toLocaleString('en')
- if(job.status==='processing')return uploadStatus(Math.max(0,Math.floor(Date.now()/1000)-job.started))
- if(job.status==='indexed')return 'Last upload indexed. Started '+started+'.'
- if(job.status==='interrupted')return 'Indexing was interrupted by a restart. Please submit the source again.'
- return 'Last upload failed. Check the material and try again. Previously indexed sources are unchanged.'
+function progress(t){
+ const job=t.info
+ const label=t.message||(job?sourceStatus(job):'Preparing source…')
+ const max=job?.status==='uploading'?job.size:job?.total
+ const value=job?.status==='uploading'?job.offset:job?.done
+ return '<strong role="status">'+h(label)+'</strong><progress aria-label="Source progress" '+
+   (max?'max="'+Number(max)+'" value="'+Number(value||0)+'"':'')+'></progress>'
+}
+function sourcePanel(p){
+ const t=transfers.get(p.id)
+ if(!t)return p.ingestion?'<p class="notice" id="source-progress" role="status">'+h(sourceStatus(p.ingestion))+'</p>':''
+ const resume=t.info?.status==='uploading'&&!t.sending
+ return '<section id="source-progress" class="indexing"><div class="upload-meter">'+progress(t)+'</div>'+
+   (resume?'<p>'+h(t.info.fileName)+' · Select the same file to continue. Unfinished uploads expire after seven days.</p>':'')+
+   '<div class="line wrap">'+(resume?btn('Resume upload','resumeUpload',p.id,'','primary'):'')+
+   (t.info?.job?btn('Cancel upload','cancelUpload',p.id,'','danger'):'')+'</div></section>'
+}
+function updateIngestion(){
+ const panel=$('#ingestion')
+ if(panel){
+   panel.hidden=!transfers.size
+   panel.innerHTML=Array.from(transfers.values(),t=>
+     '<button type="button" class="upload-link" '+attr('nav',t.id,'knowledge')+'>'+
+     '<span class="clip">'+h(profile(t.id)?.display||'Knowledge')+'</span>'+
+     '<small>'+h(t.message||(t.info?sourceStatus(t.info):'Preparing source…'))+'</small></button>').join('')
+ }
+ const active=transfers.get(id)
+ if(active&&page==='knowledge'){
+   const meter=$('#source-progress .upload-meter')
+   if(meter)meter.innerHTML=progress(active)
+ }
+ for(const t of transfers.values()){
+   if(t.form?.isConnected&&modal.open){
+     const meter=modal.querySelector('.upload-meter')
+     if(meter)meter.innerHTML=progress(t)
+     const cancel=modal.querySelector('[data-action=cancelUpload]')
+     if(cancel)cancel.hidden=!t.info?.job
+     const hint=modal.querySelector('.upload-hint')
+     if(hint)hint.textContent=t.sending?
+       'Keep this tab open during transfer. If interrupted, reselect the same file in Knowledge to resume.':
+       'Indexing continues on this computer. You can close the tab and check Knowledge later.'
+   }
+ }
+}
+function reportError(form,message){
+ if(form?.isConnected&&modal.open){
+   form.hidden=false
+   modal.querySelector('.indexing').hidden=true
+   const error=modal.querySelector('.dialog-error')
+   error.textContent=message
+   error.scrollIntoView({block:'nearest'})
+ }else notify(message,true)
+}
+function detach(t){
+ forget(t)
+ if(t.form?.isConnected&&modal.open)modal.close()
+ const p=profile(t.id)
+ if(p)p.ingestion=null
+ if(onKnowledge(t))render()
+ else updateIngestion()
+}
+async function cancelUpload(pid){
+ const t=transfers.get(pid)
+ if(!t?.info?.job||t.stopping||!window.confirm('Cancel this upload and discard its unfinished work? Existing sources will stay unchanged.'))return
+ t.stopping=true
+ t.message='Cancelling…'
+ updateIngestion()
+ try{
+   await api('cancelUpload',{id:pid,job:t.info.job})
+   if(current(t))detach(t)
+ }catch(e){
+   if(!current(t))return
+   // Retire this sender even if cancellation lost its acknowledgement.
+   // A delayed chunk must not revive it while the user tries to resume.
+   forget(t)
+   const observer={id:pid,info:t.info}
+   transfers.set(pid,observer)
+   if(t.form?.isConnected&&modal.open)modal.close()
+   if(onKnowledge(t))render()
+   else updateIngestion()
+   notify(e.message,true)
+   monitor(observer)
+ }
+}
+// Only merge the finished profile. A delayed response must not replace a chat or its draft.
+function monitor(t){
+ clearTimeout(t.timer)
+ t.timer=setTimeout(async()=>{
+   if(!current(t)||t.stopping)return
+   try{
+     const {ingestion:job}=await api('ingestionStatus',{id:t.id})
+     if(!current(t)||t.stopping)return
+     if(uploadPending(job)&&job.job===t.info.job){
+       const changed=t.info.status!==job.status
+       t.info=job
+       t.message=''
+       if(changed&&onKnowledge(t))render()
+       else updateIngestion()
+       return monitor(t)
+     }
+     const {profiles}=await api('state',{activeChat:0})
+     if(!current(t)||t.stopping)return
+     if(working)return monitor(t)
+     const updated=profiles.find(p=>p.id===t.id)
+     if(updated)state.profiles=state.profiles.map(p=>p.id===t.id?updated:p)
+     const same=job&&(!job.job||job.job===t.info.job)
+     const failure=same&&['failed','interrupted'].includes(job.status)
+     forget(t)
+     if(failure&&t.form?.dataset.form==='addSource')reportError(t.form,sourceStatus(job))
+     else{
+       if(t.form?.isConnected&&modal.open)modal.close()
+       if(failure)notify(sourceStatus(job),true)
+       else if(same&&job.status==='indexed'&&t.form)notify('Source indexed.')
+     }
+     if(['profile','knowledge'].includes(page)&&id===t.id)render()
+     else updateIngestion()
+   }catch(e){
+     if(!current(t)||t.stopping)return
+     if(e.status===403||e.status===404)return detach(t)
+     t.message='Waiting to reconnect…'
+     updateIngestion()
+     monitor(t)
+   }
+ },t.message?5000:t.info.status==='uploading'?(onKnowledge(t)?3000:15000):1500)
 }
 function knowledge(p){
- return back(p.display,'profile',id)+heading('Knowledge',p.owner&&p.ingestion?.status!=='processing'?btn('Add source','addSource',0,'plus','primary'):'')+`
- ${p.owner&&p.ingestion?'<p class="notice" id="source-progress" role="status">'+h(sourceStatus(p.ingestion))+'</p>':''}
+ return back(p.display,'profile',id)+heading('Knowledge',p.owner&&!transfers.has(p.id)?btn('Add source','addSource',0,'plus','primary'):'')+`
+ ${p.owner?sourcePanel(p):''}
  <p>${h(p.display)} · ${p.ready?'Ready to chat':'Needs more knowledge'}</p>
  ${p.sample&&['rick','kishimoto'].includes(p.name)?'<p>Episode data adapted from <a href="https://www.tvmaze.com/" target="_blank" rel="noopener">TVmaze</a> under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Ask for a series and episode number to look up its title or air date.</p>':''}
  ${p.owner?'<p class="notice">'+(p.ready?'Indexed sources are available for the next relevant question, even in existing chats. Earlier replies stay unchanged.':'Add at least 30 usable words including 12 distinct content words to enable chat.')+' Review the suggested voice in Edit profile.</p><div class="line wrap">'+btn('Edit profile','nav',id,'edit','','edit')+(p.ready?btn('New chat','newChat',id,'plus','primary'):'')+'</div>':''}
  <h2 class="space">Sources</h2>
  ${p.sources.map(s=>`<div class="row wrap">${icon('file')}<div class="fill">${h(s.name)}<small>${h(s.provenance)}</small><small class="green">Indexed</small></div>
- <div class="line wrap">${btn('Read','readSource',s.id)}${p.owner?btn('Replace','addSource',s.id)+tool('Remove source','removeSource',s.id,'deleted'):''}</div></div>`).join('')||empty('No sources yet.')}`
+ <div class="line wrap">${btn('Read','readSource',s.id)}${p.owner&&!transfers.has(p.id)?btn('Replace','addSource',s.id)+tool('Remove source','removeSource',s.id,'deleted'):''}</div></div>`).join('')||empty('No sources yet.')}`
+}
+async function readSource(sourceId,number=1){
+ const source=profile(id).sources.find(s=>s.id===sourceId)
+ const limit=32768,offset=(number-1)*limit
+ const paging=modal.open
+ const {text,total}=await api('readSource',{id,source:sourceId,limit,offset})
+ if(paging&&!modal.open)return
+ const pages=Math.ceil(total/limit)
+ const controls=pages>1?`<form class="source-pages line wrap" data-form="sourcePage" data-id="${sourceId}">
+   ${number>1?btn('Previous','readSource',sourceId,'back','quiet',number-1):''}
+   <label class="line">Page <input name="number" type="number" value="${number}" min="1" max="${pages}" required> of ${pages}</label>
+   ${submit('Go')}
+   ${number<pages?btn('Next','readSource',sourceId,'arrow','quiet',number+1):''}
+ </form>`:''
+ show(source.name,'<small>'+h(source.provenance)+'</small>'+controls+
+   '<div class="pre space source-body" tabindex="0">'+h(text)+'</div>')
+ modal.scrollTop=0
+ if(paging)modal.querySelector('.source-body').focus({preventScroll:true})
 }
 function addSource(source){
- if(ingestion||profile(id)?.ingestion?.status==='processing')return notify('A source is already processing. Wait for it to finish before adding another.',true)
+ if(transfers.has(id))return notify('A source is already processing. Wait for it to finish before adding another.',true)
  show(source?'Replace source':'Add source',`<form class="stack" data-form="addSource" data-id="${source}">
  <label>Format<select name="format"><option value="file">Upload document or recording</option><option value="text">Paste text</option><option value="url">Web page or YouTube video</option></select></label>
  <div id="source-input">${sourceInput('file')}</div>
@@ -285,70 +411,100 @@ function addSource(source){
  <label class="check"><input type="checkbox" name="permission" required>I have permission to use this material for this profile.</label>
  ${source?'<small>Replacing this source leaves previous messages unchanged.</small>':''}
  ${submit(source?'Replace and index':'Add and index')}</form>
- <div class="indexing" hidden><strong role="timer">Processing source…</strong>
- <p>Keep this tab open until the upload reaches the server. You can browse other pages and return to Knowledge to check progress. Editing this profile or its access settings may interrupt indexing.</p>
- ${btn('Continue browsing','close')}</div>`)
+ ${uploadDialog()}`)
 }
-function updateIngestion(){
- if(!ingestion)return
- const label=uploadStatus(Math.floor((Date.now()-ingestion.start)/1000))
- const panel=$('#ingestion')
- if(panel){
-   panel.hidden=false
-   panel.textContent=label
+function uploadDialog(){
+ return '<div class="indexing" hidden><div class="upload-meter"></div><p class="upload-hint"></p><div class="line wrap">'+
+   btn('Continue browsing','close')+btn('Cancel upload','cancelUpload',id,'','danger')+'</div></div>'
+}
+function resumeUpload(){
+ const t=transfers.get(id)
+ if(t?.info?.status!=='uploading'||t.sending)return
+ show('Resume upload','<form class="stack" data-form="resumeUpload" data-id="'+id+'"><p>'+
+   h(t.info.fileName)+' · '+h(sourceStatus(t.info))+'</p><label>Original file<input type="file" name="file" required>'+
+   '<small>Chhal will check the saved portion before sending the rest.</small></label>'+submit('Verify and resume')+'</form>'+uploadDialog())
+}
+async function sendFile(t,file,hashes){
+ const job=t.info
+ const ref={id:t.id,job:job.job}
+ const running=()=>current(t)&&!t.stopping
+ if(t.resuming){
+   const verified=await verifyPrefix(file,job,hashes,checked=>{
+     if(!running())return false
+     t.message='Verifying '+fileSize(checked)+' of '+fileSize(job.offset)
+     updateIngestion()
+     return true
+   })
+   if(!verified)return
+   t.message=''
  }
- const status=modal.querySelector('.indexing strong')
- if(status)status.textContent=label
+ while(running()&&t.info.offset<file.size){
+   const offset=t.info.offset
+   const chunk=file.slice(offset,offset+chunkSize)
+   const reply=await api('uploadChunk',{...ref,offset},chunk)
+   if(!running())return
+   if(reply.ingestion?.offset!==offset+chunk.size)throw Error('Upload progress changed. Reopen Knowledge to resume.')
+   t.info=reply.ingestion
+   updateIngestion()
+ }
+ if(running()){
+   const result=await api('finishUpload',ref)
+   if(running())t.info=result.ingestion
+ }
 }
-// A slow download or transcription must not hold the global interaction lock.
-// Never replace another page's state with a delayed upload response.
 async function indexSource(form,fields,replace){
- if(working||ingestion)return
- if(replace&&!window.confirm('Replace this source and remove its previous original file once indexing succeeds?'))return
- const job=ingestion={start:Date.now(),id,timer:setInterval(updateIngestion,1000)}
+ const resume=form.dataset.form==='resumeUpload'
+ const previous=transfers.get(id)
+ if(working||(previous&&(!resume||previous.sending)))return
+ if(resume&&previous?.info?.status!=='uploading')return modal.close()
+ if(!resume&&replace&&!window.confirm('Replace this source and remove its previous original file once indexing succeeds?'))return
+ const file=fields.file
+ try{
+   if(file)checkFile(file,previous?.info)
+ }catch(e){return reportError(form,e.message)}
+ if(previous)forget(previous)
+ const t={id,form,sending:!!file,resuming:resume,info:previous?.info}
+ transfers.set(id,t)
  form.hidden=true
- const progress=modal.querySelector('.indexing')
- progress.hidden=false
- const error=modal.querySelector('.dialog-error')
- error.textContent=''
+ modal.querySelector('.indexing').hidden=false
+ modal.querySelector('.dialog-error').textContent=''
  updateIngestion()
  try{
-   fields.permission=true;fields.id=job.id
-   if(replace)fields.replace=replace
-   if(fields.file){
-     if(!fields.file.size)throw Error('Choose a file that contains data.')
-     if(fields.file.size>10485760)throw Error('Use a file up to 10 MiB.')
-     fields.data=await dataURL(fields.file)
-     fields.fileName=fields.file.name;delete fields.file
-   }
-   if(ingestion!==job)return
-   const result=await api('addSource',fields)
-   if(ingestion!==job)return
-   if(form.isConnected)modal.close()
-   notify('Source indexed.')
-   const updated=result.profiles.find(p=>p.id===job.id)
-   if(updated&&!working&&!modal.open&&['profile','knowledge'].includes(page)&&id===job.id){
-     state.profiles=state.profiles.map(p=>p.id===job.id?updated:p)
-     render()
-   }
+   delete fields.file
+   fields.permission=true
+   fields.id=t.id
+   if(replace&&!resume)fields.replace=replace
+   if(file)Object.assign(fields,{fileName:file.name,size:file.size,lastModified:file.lastModified})
+   const result=resume?await api('resumeUpload',{id:t.id,job:t.info.job}):await api('startUpload',fields)
+   if(!current(t)||t.stopping)return
+   t.info=result.ingestion
+   if(onKnowledge(t))render()
+   else updateIngestion()
+   if(file)await sendFile(t,file,result.hashes)
+   if(!current(t)||t.stopping)return
+   t.sending=false
+   updateIngestion()
+   monitor(t)
  }catch(e){
-   if(ingestion!==job)return
-   if(form.isConnected&&modal.open){
-     form.hidden=false
-     progress.hidden=true
-     error.textContent=e.message
-     error.scrollIntoView({block:'nearest'})
-   }else notify('Source processing failed. '+e.message,true)
- }finally{
-   clearInterval(job.timer)
-   if(ingestion===job){
-     ingestion=null
-     if($('#ingestion'))$('#ingestion').hidden=true
-   }
+   if(!current(t)||t.stopping)return
+   forget(t)
+   if(t.info?.status==='uploading'){
+     // Keep the server offset authoritative even if a chunk acknowledgement was lost.
+     const observer={id:t.id,info:t.info}
+     transfers.set(t.id,observer)
+     monitor(observer)
+     if(onKnowledge(t))render()
+     if(!resume&&form.isConnected&&modal.open){
+       resumeUpload()
+       form=modal.querySelector('form')
+     }
+   }else if(onKnowledge(t))render()
+   updateIngestion()
+   reportError(form,e.message)
  }
 }
 function sourceInput(t){
- return {file:'<label>Document<input type="file" name="file" accept=".txt,.md,.pdf,.docx,.mp4,.webm,.mov,.mkv,.mp3,.wav,.m4a" required><small>TXT, Markdown, text PDF, DOCX, video or audio · Up to 10 MiB. The original stays on this computer until the source is replaced or removed.</small></label>',
+ return {file:'<label>File<input type="file" name="file" accept="'+Object.keys(uploadLimits).map(ext=>'.'+ext).join(',')+'" required><small>TXT or Markdown 25 MiB · DOCX 50 MiB · PDF 100 MiB<br>MP3, WAV or M4A 500 MiB · MP4, MOV, MKV or WebM 2 GiB<br>Recordings can be up to four hours long. Original files stay on this computer until replaced or removed.</small></label>',
  text:'<label>Knowledge text<textarea name="text" required rows="6" maxlength="1000000"></textarea></label>',
  url:'<label>Public URL<input name="url" type="url" required maxlength="2048" placeholder="https://…"><small>Public HTTPS pages or YouTube links. English captions first, then local speech recognition. Processing may take several minutes. Check progress in Knowledge.</small></label>'}[t]
 }
@@ -499,6 +655,8 @@ document.addEventListener('click',ev=>{
  }
  case 'deleteAccount':case 'deleteChat':case 'deleteProfile':case 'removeSource':return confirmAction(action,i)
  case 'addSource':return addSource(i)
+ case 'resumeUpload':return resumeUpload()
+ case 'cancelUpload':return cancelUpload(i)
  }
  task(action,node,async()=>{
    if(action==='nav'){
@@ -513,11 +671,7 @@ document.addEventListener('click',ev=>{
    if(action==='useStyle'){
      $('textarea[name=style]').value=arg;modal.close();notify('Save the profile to apply this style.');return
    }
-   if(action==='readSource'){
-     const source=profile(id).sources.find(s=>s.id===i)
-     const result=await api('readSource',{id,source:i})
-     show(source.name,'<small>'+h(source.provenance)+'</small><div class="pre space">'+h(result.text)+'</div>'); return
-   }
+   if(action==='readSource')return readSource(i,Number(arg||1))
    state=await api(action,{id:i,email:arg})
    if(action==='logout')return signedOut()
    if(action==='newChat')return go('chat',chats().find(c=>c.profile===i).id)
@@ -536,8 +690,9 @@ document.addEventListener('submit',ev=>{
  ev.preventDefault()
  const form=ev.target,action=form.dataset.form,i=Number(form.dataset.id)
  const fields=Object.fromEntries(new FormData(form))
- if(action==='addSource')return indexSource(form,fields,i)
+ if(action==='addSource'||action==='resumeUpload')return indexSource(form,fields,i)
  task(action,form,async()=>{
+   if(action==='sourcePage')return readSource(i,Number(fields.number))
    let payload=fields
    if(action==='saveGroqKey')form.reset()
    if(action==='removeGroqKey'&&!window.confirm('Remove the saved Groq key from this account?'))return
@@ -629,7 +784,7 @@ document.addEventListener('change',async e=>{
  }
  if(f.name==='format')$('#source-input').innerHTML=sourceInput(f.value)
  if(f.name==='visibility')$('#visibility').textContent=visibilityHint(f.value)
- if(f.name==='file'&&f.files[0])f.form.elements.namedItem('name').value=f.files[0].name
+ if(f.name==='file'&&f.files[0]&&f.form.dataset.form==='addSource')f.form.elements.namedItem('name').value=f.files[0].name
  if(f.name==='picture'&&f.files[0]){
    const file=f.files[0]
    if(file.size>2097152||!['image/png','image/jpeg','image/webp'].includes(file.type)){

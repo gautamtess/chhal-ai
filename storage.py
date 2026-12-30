@@ -9,7 +9,7 @@ def purge_expired(db, timestamp, retention):
 
 
 def migrate(db):
-    if db.execute('pragma user_version').fetchone()[0] > 3:
+    if db.execute('pragma user_version').fetchone()[0] > 4:
         raise RuntimeError('This database requires a newer Chhal version.')
     if db.execute('pragma user_version').fetchone()[0]==0:
         db.executescript((ROOT/'migrations/001.sql').read_text(encoding='utf-8-sig'))
@@ -24,7 +24,7 @@ def migrate(db):
         source integer primary key references sources(id) on delete cascade,
         filename text not null, leaf text not null unique)''')
     current = db.execute('pragma user_version').fetchone()[0]
-    for version in range(current+1,4):
+    for version in range(current+1,5):
         script = ROOT/'migrations'/f'{version:03}.sql'
         for statement in script.read_text(encoding='utf-8').split(';'):
             if statement.strip():

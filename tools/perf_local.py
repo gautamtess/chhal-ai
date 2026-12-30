@@ -11,6 +11,8 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server
 import knowledge
+import engine
+import search_index
 
 
 def measure(count, fn):
@@ -45,6 +47,8 @@ def run():
             pid = req.one("select id from profiles where name='jobs'")['id']
             passages = [dict(id=s['id'],title=s['name'],text=c) for s in server.sources(db,pid) for c in s['chunks']]
             result['retrieve'] = measure(10,lambda:knowledge.retrieve('What did Bill Hewlett teach you?',passages))
+            scoped=search_index.Profile(db,pid)
+            result['indexed_ms']=measure(10,lambda:engine.select('Steve Jobs',scoped,[],'What did Bill Hewlett teach you?'))
             text = 'Wind and rain carried the seeds across the river into the orchard. '*1000
             result['extract_chunk'] = measure(10,lambda:knowledge.chunks(knowledge.extract_file('notes.txt',text.encode())))
         result['cpu_ms'] = round(process_time()*1000-cpu*1000,2)

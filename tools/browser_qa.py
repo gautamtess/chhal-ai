@@ -19,20 +19,20 @@ def run():
         try:
             # Hold the real extractor until a second tab polls the job.
             observed = threading.Event()
-            extract, profile_action = server.extract, server.Request.profile_action
-            def delayed(data):
+            process, payload = server.process_source, server.Handler.payload
+            def delayed(*args):
                 if not observed.wait(30):
                     raise TimeoutError('No upload status poll')
-                return extract(data)
-            def monitor(request, action, data):
-                result = profile_action(request, action, data)
-                if action == 'ingestionStatus':
+                return process(*args)
+            def monitor(request):
+                result = payload(request)
+                if request.path=='/api/ingestionStatus' and request.headers.get('X-QA-Reopened')=='yes':
                     observed.set()
                 return result
             def offline_validation(key):
                 if not key.startswith('invalid-demo-'):
                     raise RuntimeError('Invalid test credential')
-            with (patch.object(server,'extract',delayed), patch.object(server.Request,'profile_action',monitor),
+            with (patch.object(http.worker,'process',delayed), patch.object(server.Handler,'payload',monitor),
                   patch.object(server.model,'validate_key',offline_validation),
                   patch.object(server.model,'_groq',side_effect=AssertionError('Cloud calls disabled')) as cloud):
                 subprocess.run(['node','tests/browser.mjs',f'http://127.0.0.1:{http.server_port}'],cwd=ROOT,check=True,timeout=240)

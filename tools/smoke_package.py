@@ -1,5 +1,5 @@
 """Exercise an extracted application across two real process launches, with disposable data."""
-import base64
+from speech_fixture import make_speech
 import json
 import os
 from pathlib import Path
@@ -57,21 +57,24 @@ with tempfile.TemporaryDirectory() as data:
                     print('ingestion ms',round(1000*(time.perf_counter()-begin),2))
                     if '--speech' in sys.argv[2:]:
                         # Use a local synthetic voice and never record a microphone.
-                        subprocess.run(['pwsh.exe','-NoProfile','-NonInteractive','-Command',"""
-                            $ErrorActionPreference='Stop'
-                            Add-Type -AssemblyName System.Speech
-                            $speaker=[System.Speech.Synthesis.SpeechSynthesizer]::new()
-                            try {
-                                $voice=$speaker.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -like 'en-*' } | Select-Object -First 1
-                                if (!$voice) { throw 'Install an English Windows voice for the optional speech test.' }
-                                $speaker.SelectVoice($voice.VoiceInfo.Name)
-                                $speaker.SetOutputToWaveFile((Join-Path (Get-Location) 'sample.wav'))
-                                $speaker.Speak('The orchard opens every Tuesday morning. Our volunteers collect fresh apples and pears in wooden baskets. Families can visit the farm and meet our friendly gardeners.')
-                            } finally { $speaker.Dispose() }
-                        """],cwd=data,check=True,timeout=45)
-                        encoded=base64.b64encode((Path(data)/'sample.wav').read_bytes()).decode()
-                        result=api('addSource',id=pid,name='Speech',permission=True,provenance='Synthetic',
-                                   fileName='sample.wav',data='data:audio/wav;base64,'+encoded)
+                        make_speech(data)
+                        audio=(Path(data)/'sample.wav').read_bytes()
+                        task=api('startUpload',id=pid,name='Speech',permission=True,provenance='Synthetic',
+                                 fileName='sample.wav',size=len(audio))['ingestion']
+                        request=urllib.request.Request(url+'/api/uploadChunk',audio,
+                            {'Content-Type':'application/octet-stream','X-Profile':str(pid),
+                             'X-Job':task['job'],'X-Offset':'0'})
+                        with client.open(request,timeout=30) as response:
+                            assert json.load(response)['ingestion']['offset']==len(audio)
+                        api('finishUpload',id=pid,job=task['job'])
+                        deadline=time.monotonic()+360
+                        while True:
+                            info=api('ingestionStatus',id=pid)['ingestion']
+                            if info['status']=='indexed':
+                                break
+                            assert info['status'] in ('processing','queued') and time.monotonic()<deadline,info
+                            time.sleep(.25)
+                        result=api('state')
                         owner=next(p for p in result['profiles'] if p['owner'])
                         sid=next(s['id'] for s in owner['sources'] if s['name']=='Speech')
                         transcript=api('readSource',id=pid,source=sid)['text'].lower()

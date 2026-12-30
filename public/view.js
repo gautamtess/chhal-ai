@@ -66,6 +66,53 @@ export function historyPage(messages,end=messages.length){
 export function uploadStatus(seconds){
  return 'Indexing source · '+Math.floor(seconds/60)+'m '+(seconds%60)+'s'
 }
+const MiB=1024*1024
+export const chunkSize=4*MiB
+export const uploadLimits={txt:25,md:25,docx:50,pdf:100,mp3:500,wav:500,m4a:500,mp4:2048,mov:2048,mkv:2048,webm:2048}
+export function fileSize(bytes){
+ if(bytes<1024)return bytes+' B'
+ if(bytes<MiB)return (bytes/1024).toFixed(1)+' KiB'
+ if(bytes>=1024*MiB)return +(bytes/MiB/1024).toFixed(2)+' GiB'
+ return +(bytes/MiB).toFixed(1)+' MiB'
+}
+export function checkFile(file,existing){
+ if(!file.size)throw Error('Choose a file that contains data.')
+ const ext=file.name.split('.').at(-1).toLowerCase()
+ if(!file.name.includes('.')||!Object.hasOwn(uploadLimits,ext))throw Error('Choose a supported document or recording.')
+ const limit=uploadLimits[ext]*MiB
+ if(file.size>limit)throw Error('The limit for '+ext.toUpperCase()+' files is '+fileSize(limit)+'.')
+ if(existing&&(existing.size!==file.size||existing.fileName!==file.name||existing.lastModified!==file.lastModified)){
+   throw Error('Select the original, unchanged file to resume this upload.')
+ }
+}
+// Compare one slice at a time. Never splice a new file onto a partially uploaded one.
+export async function verifyPrefix(file,job,hashes,onChecked){
+ checkFile(file,job)
+ if(!Array.isArray(hashes)||!Number.isSafeInteger(job.offset)||job.offset<0||job.offset>file.size||
+    (job.offset!==file.size&&job.offset%chunkSize!==0)||hashes.length!==Math.ceil(job.offset/chunkSize)){
+   throw Error('Upload progress changed. Reopen Knowledge to check the latest status.')
+ }
+ for(let i=0;i<hashes.length;i++){
+   const part=file.slice(i*chunkSize,(i+1)*chunkSize)
+   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',await part.arrayBuffer()))
+   const actual=Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('')
+   if(actual!==hashes[i])throw Error('The file contents differ from the previous upload. Select the original file.')
+   if(!onChecked(i*chunkSize+part.size))return false
+ }
+ return true
+}
+export const uploadPending=job=>['uploading','queued','processing'].includes(job?.status)
+export function sourceStatus(job,now=Date.now()){
+ if(job.status==='uploading')return fileSize(job.offset)+' of '+fileSize(job.size)+' uploaded'
+ if(job.status==='queued')return 'Queued for indexing'
+ if(job.status==='processing'){
+   if(job.total>0)return 'Transcribing · '+Math.floor(job.done/60)+'m '+Math.floor(job.done%60)+'s of '+Math.floor(job.total/60)+'m '+Math.floor(job.total%60)+'s'
+   return uploadStatus(Math.max(0,Math.floor(now/1000)-job.started))
+ }
+ if(job.status==='indexed')return 'Last upload indexed. Started '+new Date(job.started*1000).toLocaleString('en')+'.'
+ if(job.status==='interrupted')return 'Indexing was interrupted. Please submit the source again.'
+ return job.error||'Last upload failed. Check the material and try again. Previously indexed sources are unchanged.'
+}
 export function expiry(timestamp){
  return new Date((timestamp+2592000)*1000).toLocaleString('en',{dateStyle:'medium',timeStyle:'short'})
 }

@@ -12,6 +12,9 @@ import model
 import key_store
 import video_ingest
 import bundles
+import uploads
+import search_index
+from validation import Problem, check, field, ident
 from contextlib import closing
 from http.cookies import SimpleCookie, CookieError
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -23,33 +26,6 @@ import logging
 
 LOG = logging.getLogger('chhal')
 SAMPLES = bundles.ROOT
-
-
-class Problem(Exception):
-    def __init__(self, error, code=400, **details):
-        self.code = code
-        self.payload = dict(error=error, **details)
-        super().__init__(error)
-
-
-def check(ok, message='Invalid request.', code=400):
-    if not ok:
-        raise Problem(message, code)
-
-
-def field(d, key, length, required=True):
-    value = d.get(key, '')
-    check(isinstance(value, str) and '\x00' not in value, f'Invalid {key}.')
-    value = value if key == 'password' else value.strip()
-    check(len(value) <= length, f'{key.capitalize()} exceeds {length} characters.')
-    check(value or not required, f'{key.capitalize()} required.')
-    return value
-
-
-def ident(d, key='id'):
-    n = d.get(key)
-    check(type(n) is int and 0 < n < 2**63)
-    return n
 
 
 def handle(d):
@@ -121,11 +97,8 @@ def sources(db, pid):
 
 
 def refresh(db, pid):
-    import knowledge
-    passages = [dict(id=s['id'],title=s['name'],text=chunk)
-                for s in sources(db,pid) for chunk in s['chunks']]
     db.execute('update profiles set ready=?,updated=?,revision=revision+1 where id=?',
-               (int(knowledge.ready(passages)),now(),pid))
+               (int(search_index.ready(db,pid)),now(),pid))
 
 
 def upload_folder(pid):
@@ -142,6 +115,14 @@ def save_original(db,pid,sid,filename,raw):
     label = re.sub(r'[^a-zA-Z0-9_-]', '_', Path(filename).stem)[:48]
     leaf = f'{sid}-{secrets.token_hex(16)}-{label}{Path(filename).suffix.lower()}'
     db.execute('insert into originals(source,filename,leaf) values(?,?,?)',(sid,filename,leaf))
+    if isinstance(raw,Path):
+        # Both directories live on the data volume. Prefer a hard link so
+        # rolling back the transaction never loses the staged file.
+        try:
+            os.link(raw,folder/leaf)
+        except OSError:
+            raw.rename(folder/leaf)
+        return
     with (folder/leaf).open('xb') as out:
         out.write(raw)
         out.flush()
@@ -177,9 +158,11 @@ def cleanup_originals():
         LOG.warning('Upload cleanup deferred.')
 
 
-def insert(db,pid,name,provenance,body,chunks):
-    return db.execute('insert into sources(profile,name,provenance,permission,body,chunks,added) values(?,?,?,1,?,?,?)',
-               (pid,name,provenance,body,json.dumps(chunks),now())).lastrowid
+def insert(db,pid,name,provenance,body,chunks,prepared=None,encoded=None):
+    sid=db.execute('insert into sources(profile,name,provenance,permission,body,chunks,added) values(?,?,?,1,?,?,?)',
+               (pid,name,provenance,body,encoded or json.dumps(chunks,ensure_ascii=False),now())).lastrowid
+    search_index.add(db,pid,sid,chunks,prepared)
+    return sid
 
 
 def init():
@@ -189,13 +172,13 @@ def init():
     DATA.mkdir(parents=True,exist_ok=True)
     with closing(connect()) as db, db:
         migrate(db)
-        db.execute("update ingestion set status='interrupted' where status='processing'")
-        for row in db.execute('select id,ready from profiles where owner is not null'):
-            passages = (dict(text=chunk) for source in db.execute(
-                'select chunks from sources where profile=?',(row['id'],)) for chunk in json.loads(source[0]))
-            if row['ready'] != knowledge.ready(list(passages)):
-                refresh(db,row['id'])
+        search_index.install(db)
+        uploads.recover(db)
         purge(db)
+        uploads.clean(db,DATA,now())
+        for row in db.execute('select id,ready from profiles where owner is not null'):
+            if row['ready'] != search_index.ready(db,row['id']):
+                refresh(db,row['id'])
         # Retire bundled fixtures only. ON DELETE SET NULL keeps private transcripts readable.
         if all((SAMPLES/key/'profile.json').is_file() for key in ('jobs','gandhi','rick','kishimoto')):
             db.execute("delete from profiles where owner is null and name in ('curie','lincoln','twain')")
@@ -226,7 +209,7 @@ def init():
     cleanup_originals()
 
 
-def extract(d):
+def extract(d,**options):
     import knowledge
     name = field(d,'name',255)
     url = field(d,'url',2048,False)
@@ -239,7 +222,7 @@ def extract(d):
             code = video_ingest.youtube_id(url)
             provenance = url if not provenance or provenance==url else url+' · '+provenance
             if code:
-                text,method = video_ingest.ingest(code=code)
+                text,method = video_ingest.ingest(code=code,**options)
                 provenance += ' · '+method
             else:
                 text = knowledge.extract_url(url)
@@ -263,6 +246,60 @@ def extract(d):
     except OSError:
         raise Problem('Could not read this source.') from None
     return (name,provenance,text,chunks),original
+
+
+def process_source(db,row,cancelled,progress):
+    """Prepare from durable input, publish only if the job still owns its slot."""
+    import knowledge
+    pid=row['profile']
+    meta=json.loads(row['metadata'])
+    path=fingerprint=None
+    if row['fileName']:
+        suffix=Path(row['fileName']).suffix.lower()
+        path=uploads.stage(DATA,row['job'],suffix)
+        fingerprint=uploads.verify_file(path,row,cancelled)
+        duplicate=db.execute('select id from sources where profile=? and fingerprint=?',(pid,fingerprint)).fetchone()
+        check(not duplicate or duplicate[0]==meta.get('replace'),'This file is already in the profile.',409)
+        name,credit=meta['name'],meta['provenance']
+        try:
+            if suffix in video_ingest.FORMATS:
+                text,method=video_ingest.ingest(path=path,progress=progress,cancelled=cancelled)
+                credit+=' · '+method
+            else:
+                text=knowledge.extract_path(path,cancelled=cancelled)
+            chunks=knowledge.chunks(text)
+            check(chunks,'No usable passages found.')
+        except ValueError as exc:
+            raise Problem(str(exc)[:300]) from None
+    else:
+        (name,credit,text,chunks),_=extract(meta,progress=progress,cancelled=cancelled)
+    check(not cancelled(),'Upload stopped.')
+    prepared=search_index.prepare(chunks)
+    encoded=json.dumps(chunks,ensure_ascii=False)
+    with db:
+        db.execute('begin immediate')
+        check(not cancelled(),'Upload stopped.')
+        check(db.execute('select 1 from profiles where id=? and owner=? and deleted is null',
+                         (pid,row['owner'])).fetchone(),'Profile unavailable.',403)
+        if meta.get('replace'):
+            check(db.execute('delete from sources where id=? and profile=?',
+                             (meta['replace'],pid)).rowcount,'Source unavailable.',404)
+        if not fingerprint:
+            check(not db.execute('select 1 from sources where profile=? and body=?',(pid,text)).fetchone(),
+                  'This knowledge already exists in the profile.',409)
+        sid=insert(db,pid,name,credit,text,chunks,prepared,encoded)
+        if path:
+            db.execute('update sources set fingerprint=? where id=?',(fingerprint,sid))
+            save_original(db,pid,sid,row['fileName'],path)
+        refresh(db,pid)
+        db.execute(f"update ingestion set status='indexed',{uploads.CLEAR} where job=?",(row['job'],))
+
+
+def clean_transfers():
+    with closing(connect()) as db, db:
+        db.execute('begin immediate')
+        uploads.clean(db,DATA,now())
+    cleanup_originals()
 
 
 class Request:
@@ -332,8 +369,8 @@ class Request:
         out['groqReady']=bool(self.one('select 1 from groq_keys where email=?',self.email))
         mine = {r['profile']:r['approved'] for r in self.sql(
             'select profile,approved from permissions where email=?',(self.email,))}
-        uploads = {r['profile']:dict(status=r['status'],started=r['started']) for r in self.sql(
-            'select i.profile,i.status,i.started from ingestion i join profiles p on p.id=i.profile where p.owner=?',
+        pending = {r['profile']:uploads.status(r) for r in self.sql(
+            f'select {uploads.COLUMNS} from ingestion i join profiles p on p.id=i.profile where p.owner=?',
             (self.email,))}
         managed = {}
         for r in self.sql('select profile,email,approved from permissions join profiles on profiles.id=profile where owner=?',(self.email,)):
@@ -360,7 +397,7 @@ class Request:
                 cloudAllowed=access and self.cloud_allowed(p),
                 cloudPolicy=p['cloud_policy'] if owner else None,
                 access=access,shareSources=bool(p['share']),questions=json.loads(p['questions']),
-                ingestion=uploads.get(pid) if owner else None,
+                ingestion=pending.get(pid) if owner else None,
                 pending=mine.get(pid)==0,
                 grants=[r['email'] for r in permissions if r['approved']],
                 requests=[r['email'] for r in permissions if not r['approved']],
@@ -479,7 +516,7 @@ class Request:
             check(d.get('cloudConsent') is True,'Confirm sharing this chat and relevant profile excerpts with Groq.')
             key=self.account_key()
         started=time.perf_counter()
-        material=[] if social(question,p['display']) else sources(self.db,p['id'])
+        material=[] if social(question,p['display']) else search_index.Profile(self.db,p['id'])
         with model.provider(provider,api_key=key) as stats:
             answer = self.slow(p,engine.reply,p['display'],p['style'],material,history,question,p['owner'] is None)
         msg = dict(role='assistant',content=answer['content'],citations=answer.get('citations',[]),
@@ -527,6 +564,13 @@ class Request:
                 return dict(available=not self.one('select 1 from profiles where name=?',handle(d)))
             elif action=='save':
                 self.save(d)
+            elif action in uploads.ACTIONS:
+                pid=ident(d)
+                self.profile(pid,owner=True)
+                try:
+                    return uploads.handle(self.db,action,pid,d,DATA,now())
+                except OSError:
+                    raise Problem('Cannot store this upload. Check disk space and permissions.',507) from None
             elif action=='addSource':
                 self.index_source(d)
             elif action=='chatPage':
@@ -546,10 +590,10 @@ class Request:
         """Persist status across a lost client connection without storing failed input."""
         pid=ident(d)
         self.profile(pid,owner=True)
-        check(not self.one("select 1 from ingestion where profile=? and status='processing'",pid),
+        check(not self.one("select 1 from ingestion where profile=? and status in ('uploading','queued','processing')",pid),
               'A source is already processing for this profile. Check Knowledge for progress.',409)
         job=secrets.token_hex(16)
-        self.sql("insert or replace into ingestion values(?,?,?,'processing')",(pid,job,now()))
+        self.sql("insert or replace into ingestion(profile,job,started,status) values(?,?,?,'processing')",(pid,job,now()))
         # slow() commits the marker before extraction. Mark the result in the
         # same transaction as the source so a crash cannot claim false success.
         try:
@@ -568,8 +612,7 @@ class Request:
         pid = ident(d)
         p = self.profile(pid,owner=action not in ('request','newChat','readSource'),deleted=action=='restore')
         if action=='ingestionStatus':
-            row=self.one('select status,started from ingestion where profile=?',pid)
-            return dict(ingestion=dict(row) if row else None)
+            return dict(ingestion=uploads.current(self.db,pid))
         if action=='request':
             check(p['visibility']=='visible' and not self.allowed(p),'Profile unavailable.',403)
             self.sql('insert or ignore into permissions values(?,?,0)',(pid,self.email))
@@ -585,6 +628,8 @@ class Request:
             self.sql('update profiles set revision=revision+1,updated=? where id=?',(now(),pid))
         elif action in ('deleteProfile','restore'):
             check(action!='restore' or p['deleted'],'Profile is already active.')
+            if action=='deleteProfile':
+                self.sql("delete from ingestion where profile=? and metadata is not null",(pid,))
             self.sql('update profiles set deleted=?,updated=?,revision=revision+1 where id=?',
                      (None if action=='restore' else now(),now(),pid))
         elif action=='newChat':
@@ -593,6 +638,14 @@ class Request:
             self.sql('insert into chats(participant,profile,name) values(?,?,?)',(self.email,pid,p['display']))
         elif action=='readSource':
             check(self.allowed(p) and (p['owner']==self.email or p['share']),'Access denied.',403)
+            if 'limit' in d or 'offset' in d:
+                offset,limit=d.get('offset',0),d.get('limit',32768)
+                check(type(offset) is int and 0<=offset<=2**31 and type(limit) is int and 1<=limit<=32768,
+                      'Invalid source page.')
+                row=self.one('select substr(body,?,?) as text,length(body) as total from sources where id=? and profile=?',
+                             offset+1,limit,ident(d,'source'),pid)
+                check(row,'Source unavailable.',404)
+                return dict(row)
             row = self.one('select body from sources where id=? and profile=?',ident(d,'source'),pid)
             check(row,'Source unavailable.',404)
             return dict(text=row['body'])
@@ -606,6 +659,8 @@ class Request:
                               'This file is already in the profile.',409)
                 material,original = self.slow(p,extract,d)
             if action=='removeSource':
+                check(not self.one('select 1 from ingestion where profile=? and metadata is not null',pid),
+                      'Finish or cancel the current upload first.',409)
                 self.sql("delete from ingestion where profile=? and status!='processing'",(pid,))
             if action=='removeSource' or d.get('replace'):
                 sid = ident(d,'source' if action=='removeSource' else 'replace')
@@ -630,7 +685,7 @@ class Request:
         elif action=='suggest':
             import engine
             check(p['ready'],'Add more knowledge first.')
-            return dict(style=self.slow(p,engine.suggest,sources(self.db,pid)))
+            return dict(style=self.slow(p,engine.suggest,search_index.Profile(self.db,pid)))
         else:
             raise Problem('Unknown action.',404)
 
@@ -683,8 +738,15 @@ class Handler(SimpleHTTPRequestHandler):
         origin = 'http://'+self.headers['Host']
         check(self.headers.get('Origin',origin)==origin,'Invalid origin.',403)
         check(self.headers.get('Sec-Fetch-Site','same-origin') in ('same-origin','none'),'Invalid site.',403)
-        check(self.headers.get_content_type()=='application/json','Use JSON.',415)
         size = int(self.headers.get('Content-Length','0'))
+        if self.path=='/api/uploadChunk':
+            check(self.headers.get_content_type()=='application/octet-stream','Send a binary chunk.',415)
+            check(0<size<=uploads.CHUNK,'Invalid chunk size.',413)
+            block=self.rfile.read(size)
+            check(len(block)==size,'Incomplete transfer.')
+            return dict(id=int(self.headers.get('X-Profile','0')),job=self.headers.get('X-Job',''),
+                        offset=int(self.headers.get('X-Offset','-1')),block=block)
+        check(self.headers.get_content_type()=='application/json','Use JSON.',415)
         check(0 < size <= MAX_REQUEST,'Request too large or empty.',413)
         data = json.loads(self.rfile.read(size).decode('utf-8'))
         check(isinstance(data,dict),'Expected an object.')
@@ -693,6 +755,12 @@ class Handler(SimpleHTTPRequestHandler):
         return data
 
     def do_POST(self):
+        if self.path!='/api/uploadChunk':
+            return self.respond()
+        with uploads.INCOMING:
+            self.respond()
+
+    def respond(self):
         cookie = None
         key = 'chhal_'+str(self.server.server_port)
         try:
@@ -707,6 +775,9 @@ class Handler(SimpleHTTPRequestHandler):
                 req = Request(db,item.value if item else '')
                 result = req.run(self.path[5:],d)
                 code,cookie = 200,req.cookie
+            if self.path in ('/api/finishUpload','/api/startUpload','/api/ingestionStatus') and (
+                    result.get('ingestion') or {}).get('status')=='queued':
+                self.server.worker.wake.set()
         except Problem as exc:
             code,result = exc.code,exc.payload
         except Exception as exc:
@@ -715,6 +786,11 @@ class Handler(SimpleHTTPRequestHandler):
         finally:
             if self.path in ('/api/addSource','/api/removeSource'):
                 cleanup_originals()
+            if self.path in ('/api/cancelUpload','/api/deleteProfile'):
+                try:
+                    clean_transfers()
+                except (sqlite3.Error,OSError):
+                    LOG.warning('Upload cleanup deferred.')
         body = json.dumps(result).encode()
         self.send_response(code)
         self.send_header('Content-Type','application/json; charset=utf-8')
@@ -722,8 +798,8 @@ class Handler(SimpleHTTPRequestHandler):
         if cookie is not None:
             age = SESSION if cookie else 0
             self.send_header('Set-Cookie',f'{key}={cookie}; HttpOnly; Path=/api/; SameSite=Strict; Max-Age={age}')
-        self.end_headers()
         try:
+            self.end_headers()
             self.wfile.write(body)
         except OSError:
             pass
@@ -731,6 +807,15 @@ class Handler(SimpleHTTPRequestHandler):
 
 class LocalServer(ThreadingHTTPServer):
     allow_reuse_address = False
+
+    def __init__(self,*args,**kwargs):
+        self.worker=uploads.Worker(connect,process_source,clean_transfers)
+        super().__init__(*args,**kwargs)
+        self.worker.thread.start()
+
+    def server_close(self):
+        self.worker.close()
+        super().server_close()
 
     def service_actions(self):
         # Catch retention expiry even when no one uses the UI.
@@ -740,6 +825,8 @@ class LocalServer(ThreadingHTTPServer):
                 with closing(connect()) as db, db:
                     db.execute('pragma busy_timeout=200')
                     purge(db)
+                    uploads.clean(db,DATA,now())
+                self.worker.wake.set()
                 cleanup_originals()
             except (OSError,sqlite3.Error):
                 LOG.warning('Retention maintenance deferred. Retrying in 30 seconds.')
@@ -749,6 +836,7 @@ class LocalServer(ThreadingHTTPServer):
 if __name__=='__main__':
     with LocalServer(('127.0.0.1',PORT),Handler) as server:
         init()
+        server.worker.wake.set()
         print(f'Chhal AI at http://127.0.0.1:{server.server_port}',flush=True)
         try:
             server.serve_forever()

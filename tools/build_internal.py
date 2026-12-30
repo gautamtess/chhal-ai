@@ -6,8 +6,8 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 FILES = """LICENSE README.md Setup.cmd Start-Chhal.cmd requirements.txt
 bundles.py engine.py fetch_model.py hybrid.py inference.mjs intents.py key_store.py
-knowledge.py model.py server.py settings.py storage.py video_ingest.py
-migrations/001.sql migrations/002.sql migrations/003.sql tools/setup_speech.py
+knowledge.py model.py server.py settings.py storage.py video_ingest.py uploads.py validation.py search_index.py
+migrations/001.sql migrations/002.sql migrations/003.sql migrations/004.sql tools/setup_speech.py
 dependencies/package.json dependencies/package-lock.json
 public/guide/index.html public/guide/Shift-notes.txt public/guide/Delivery-update.txt
 public/app.js public/index.html public/mark.svg public/style.css public/view.js public/portraits/credits.html

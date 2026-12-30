@@ -80,8 +80,13 @@ class HTTPTests(unittest.TestCase):
             self.a('send',id=cid,content='What?')
         self.assertEqual(self.spy.reply.call_args.args[2],[])
         self.assertEqual(state['chats'][0]['messages'][-1]['mode'],'social')
+        seen=[]
+        def inspect(*args):
+            seen.extend(s['text'] for s in args[2])
+            return dict(content='Grounded')
+        self.spy.reply.side_effect=inspect
         self.a('send',id=cid,content='Hello, where were you raised?')
-        self.assertEqual(self.spy.reply.call_args.args[2][0]['text'],NOTES)
+        self.assertEqual(seen,[NOTES])
 
     def test_authentication(self):
         self.b('save',401,**PROFILE)
@@ -622,7 +627,7 @@ class HTTPTests(unittest.TestCase):
         server.init()
         with closing(server.connect()) as db:
             self.assertEqual(rev,db.execute('select revision from profiles').fetchone()[0])
-            self.assertEqual(db.execute('pragma user_version').fetchone()[0],3)
+            self.assertEqual(db.execute('pragma user_version').fetchone()[0],4)
             self.assertFalse(db.execute('pragma foreign_key_check').fetchall())
 
     def test_recover_maintenance(self):

@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  attr, btn, canSend, chatTitle, esc, filterProfiles, portrait, chatProvider, historyPage, uploadStatus
+  attr, btn, canSend, chatTitle, esc, filterProfiles, portrait, chatProvider, historyPage, uploadStatus,
+  chunkSize, checkFile, fileSize, verifyPrefix, sourceStatus, uploadPending
 } from '../public/view.js'
 
 test('eligible new chats preselect GPT-OSS 20B',()=>{
@@ -78,6 +79,38 @@ test('indexing reports elapsed time without pretending to know progress',()=>{
  assert.equal(uploadStatus(3721),'Indexing source · 62m 1s')
 })
 
+test('source limits apply per format, including 2 GiB recordings',()=>{
+ for(const [name,limit] of Object.entries({'n.TXT':25,'n.md':25,'d.docx':50,'d.pdf':100,
+   'a.wav':500,'a.mp3':500,'a.m4a':500,'v.MP4':2048,'v.mkv':2048,'v.webm':2048,'v.mov':2048})){
+   const size=limit*1024*1024
+   assert.doesNotThrow(()=>checkFile({name,size}))
+   assert.throws(()=>checkFile({name,size:size+1}),/limit/)
+ }
+ assert.throws(()=>checkFile({name:'v.mp4.exe',size:1}),/supported/)
+ assert.equal(fileSize(2147483648),'2 GiB')
+ assert.equal(sourceStatus({status:'uploading',size:2147483648,offset:chunkSize}),'4 MiB of 2 GiB uploaded')
+ assert.match(sourceStatus({status:'processing',done:75,total:180}),/1m 15s/)
+ assert.equal(sourceStatus({status:'failed',error:'Bad document'}),'Bad document')
+ for(const status of ['uploading','queued','processing'])assert.ok(uploadPending({status}))
+ for(const status of ['indexed','interrupted','failed'])assert.ok(!uploadPending({status}))
+})
+
+test('resume verifies the exact saved prefix in bounded slices and rejects changed content',async()=>{
+ const file=new File([new Uint8Array(chunkSize),'a'],'clip.mp4',{lastModified:42})
+ const job={fileName:file.name,size:file.size,lastModified:42,offset:file.size}
+ const hashes=await Promise.all([file.slice(0,chunkSize),file.slice(chunkSize)].map(async part=>
+   Buffer.from(await crypto.subtle.digest('SHA-256',await part.arrayBuffer())).toString('hex')))
+ file.arrayBuffer=()=>{throw Error('Must not read the entire file')}
+ const verified=[]
+ assert.ok(await verifyPrefix(file,job,hashes,n=>verified.push(n)))
+ assert.deepEqual(verified,[chunkSize,file.size])
+ assert.equal(await verifyPrefix(file,job,hashes,()=>false),false)
+ await assert.rejects(verifyPrefix(file,job,[hashes[0],hashes[0]],()=>true),/contents differ/)
+ await assert.rejects(verifyPrefix(file,job,[],()=>true),/changed/)
+ await assert.rejects(verifyPrefix(file,job,null,()=>true),/changed/)
+ await assert.rejects(verifyPrefix(file,{...job,lastModified:7},hashes,()=>true),/unchanged/)
+})
+
 test('missing or unusual profile names cannot break chat history',()=>{
  assert.match(portrait({display:'   '}),/>\?<\/span>/)
  assert.match(portrait({display:'🌱'.repeat(40)}),/>🌱<\/span>/)
@@ -97,16 +130,17 @@ test('indexed sources do not block navigation or overwrite a later page, and dra
  const data={email:'user@example.org',profiles:[],chats:[{id:1,name:'Test',profile:3,messages:[]}]}
  const upload=Promise.withResolvers()
  const ok=result=>({ok:true,json:async()=>result})
- let uploads=0
+ let uploads=0,poll
  const sends=[]
  const network=async (path,opts)=>{
    if(path==='/api/state')return ok(data)
-   if(path==='/api/addSource'){uploads++;return upload.promise}
+   if(path==='/api/startUpload'){uploads++;return upload.promise}
+   if(path==='/api/ingestionStatus')return ok({ingestion:{status:'indexed',job:'j'}})
    if(path==='/api/send'){sends.push(JSON.parse(opts.body));throw Error('Offline')}
    throw Error('Unexpected request')
  }
  const globals={document:doc,window:{scrollTo(){}},history:{pushState(){}},location:{pathname:'/'},
-   fetch:network,FormData:class{constructor(form){return Object.entries(form.fields)}},setTimeout:()=>0}
+   fetch:network,FormData:class{constructor(form){return Object.entries(form.fields)}},setTimeout:(fn,ms)=>{if(ms===1500)poll=fn;return 0}}
  for(const [key,value] of Object.entries(globals)){
    const old=Object.getOwnPropertyDescriptor(globalThis,key)
    Object.defineProperty(globalThis,key,{configurable:true,value})
@@ -127,8 +161,10 @@ test('indexed sources do not block navigation or overwrite a later page, and dra
  handlers.click({target:{closest:()=>nav}})
  await tick()
  assert.match(elements['#content'].innerHTML,/Chat with Test/)
- upload.resolve(ok({...data,chats:[]}))
+ upload.resolve(ok({ingestion:{status:'queued',job:'j'}}))
  await pending
+ assert.equal(elements['#ingestion'].hidden,false)
+ await poll()
  assert.equal(elements['#ingestion'].hidden,true)
  assert.match(elements['#content'].innerHTML,/Chat with Test/)
  submit('send',{content:input.value})
